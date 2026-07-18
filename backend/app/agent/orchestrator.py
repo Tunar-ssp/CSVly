@@ -1,0 +1,361 @@
+"""AgentOrchestrator: the ReAct loop tying LLM, tools, sandbox and versioning.
+
+One `run_turn` handles a user message end-to-end, publishing AgentEvents to
+the session's bus. Destructive mutations pause the turn with a
+confirmation_required event; `confirm_action` finishes the job.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+from google.genai import types as gt
+
+from app.agent.chart_spec import validate_chart
+from app.agent.confirmation import ConfirmationStore, PendingAction
+from app.agent.events import AgentEvent
+from app.agent.tools.base import ToolArgError
+from app.agent.tools.registry import ToolRegistry
+from app.errors import AppError, SandboxTimeoutError, SandboxUnavailableError
+from app.ingestion.models import DataProfile
+from app.llm.client import GeminiClient, LLMTurn, ToolCall
+from app.llm.prompts.system_agent import build_system_prompt
+from app.sandbox.manager import ExecutorPool
+from app.sessions.models import ChatMessage, MessageRole, Session, new_id
+from app.sessions.store import MessageStore
+from app.streaming.bus import EventBus
+from app.versioning.version_manager import VersionManager
+
+log = logging.getLogger(__name__)
+
+
+class AgentOrchestrator:
+    def __init__(
+        self,
+        llm: GeminiClient,
+        registry: ToolRegistry,
+        version_manager: VersionManager,
+        messages: MessageStore,
+        confirmations: ConfirmationStore,
+        bus: EventBus,
+        sandbox: ExecutorPool | None,
+        *,
+        max_iterations: int = 6,
+        history_turns: int = 12,
+        code_repair_attempts: int = 2,
+    ):
+        self._llm = llm
+        self._registry = registry
+        self._vm = version_manager
+        self._messages = messages
+        self._confirmations = confirmations
+        self._bus = bus
+        self._sandbox = sandbox
+        self._max_iterations = max_iterations
+        self._history_turns = history_turns
+        self._repair_attempts = code_repair_attempts
+
+    # ------------------------------------------------------------------ turn
+
+    async def run_turn(self, session: Session, profile: DataProfile, user_text: str) -> None:
+        turn_id = new_id()
+        emit = lambda type_, payload=None: self._bus.publish(  # noqa: E731
+            session.id, AgentEvent(type=type_, turn_id=turn_id, payload=payload or {})
+        )
+        emit("turn_started")
+
+        # a new question invalidates any confirmation still hanging in the UI
+        self._confirmations.cancel_all(session.id)
+
+        self._messages.add(
+            ChatMessage(session_id=session.id, role=MessageRole.USER, content=user_text)
+        )
+
+        try:
+            await self._agent_loop(session, profile, user_text, turn_id, emit)
+        except AppError as e:
+            log.warning("turn failed: %s %s", e.message_key, e.params)
+            emit("error", e.to_payload()["error"])
+        except Exception:
+            log.exception("unexpected turn failure")
+            emit("error", {"key": "error.internal", "params": {}})
+        finally:
+            emit("done")
+
+    async def _agent_loop(self, session, profile, user_text, turn_id, emit) -> None:
+        system = build_system_prompt(profile, session.language.value, session.current_version)
+        contents = self._build_history(session)
+        contents.append(gt.Content(role="user", parts=[gt.Part(text=user_text)]))
+
+        executed_code: list[str] = []
+        charts: list[dict[str, Any]] = []
+        code_failures = 0
+
+        for _iteration in range(self._max_iterations):
+            turn: LLMTurn = await self._llm.generate_with_tools(
+                system, contents, self._registry.declarations()
+            )
+
+            if not turn.tool_calls:
+                text = turn.text.strip() or "…"
+                emit("token", {"text": text})
+                self._save_assistant(session, text, executed_code, charts, emit, turn_id)
+                return
+
+            # record the model's move in history
+            contents.append(gt.Content(role="model", parts=turn.raw_parts))
+            responses: list[gt.Part] = []
+
+            for call in turn.tool_calls:
+                if turn.text.strip():
+                    emit("token", {"text": turn.text.strip() + "\n"})
+                    turn.text = ""
+                outcome = await self._dispatch(
+                    session, call, emit, executed_code, charts, code_failures
+                )
+                if outcome is None:  # paused for user confirmation
+                    return
+                response_payload, failed = outcome
+                if failed and self._registry.is_run_code(call.name):
+                    code_failures += 1
+                    if code_failures > self._repair_attempts:
+                        response_payload = {
+                            "error": "Too many failed code attempts. Explain to the user "
+                            "what you tried and what failed; do not call run_analysis_code again."
+                        }
+                responses.append(
+                    gt.Part.from_function_response(name=call.name, response=response_payload)
+                )
+
+            contents.append(gt.Content(role="user", parts=responses))
+
+        # iteration cap
+        emit("token", {"text": ""})
+        emit("error", {"key": "error.agent_loop_limit", "params": {}})
+        self._save_assistant(session, "", executed_code, charts, emit, turn_id)
+
+    # -------------------------------------------------------------- dispatch
+
+    async def _dispatch(
+        self, session, call: ToolCall, emit, executed_code, charts, code_failures
+    ) -> tuple[dict, bool] | None:
+        """Run one tool call. Returns (function_response, failed) or None when
+        the turn pauses for a user confirmation."""
+        name, args = call.name, call.args or {}
+        emit("tool_status", {"tool": name, "args": _safe_args(args)})
+
+        # ---- analysis tools (instant, in-process) ----
+        if self._registry.is_analysis(name):
+            try:
+                df = self._vm.load_version(session)
+                result = self._registry.get_analysis(name).run(df, args)
+            except ToolArgError as e:
+                return {"error": str(e)}, True
+            except AppError:
+                raise
+            except Exception as e:
+                log.exception("analysis tool %s failed", name)
+                return {"error": f"{type(e).__name__}: {e}"}, True
+            if result.chart:
+                spec = validate_chart(result.chart)
+                if spec:
+                    payload = spec.model_dump()
+                    charts.append(payload)
+                    emit("chart", payload)
+            return {"data": _truncate_for_llm(result.data)}, False
+
+        # ---- sandboxed code ----
+        if self._registry.is_run_code(name):
+            return await self._run_code(session, args, emit, executed_code, charts)
+
+        # ---- mutations ----
+        if self._registry.is_mutation(name):
+            return await self._handle_mutation(session, name, args, emit)
+
+        return {"error": f"Unknown tool {name!r}."}, True
+
+    async def _run_code(self, session, args, emit, executed_code, charts) -> tuple[dict, bool]:
+        code = (args.get("code") or "").strip()
+        if not code:
+            return {"error": "run_analysis_code requires a non-empty 'code' argument."}, True
+        if self._sandbox is None or not self._sandbox.available:
+            return {
+                "error": "Code execution is unavailable right now. Use the other analysis "
+                "tools (value_counts, group_aggregate, describe_column, correlation, show_rows)."
+            }, True
+        try:
+            result = await self._sandbox.execute(code, session.id, session.current_version)
+        except SandboxTimeoutError:
+            return {"error": "Code timed out (15s limit). Write something faster — aggregate before iterating."}, True
+        except SandboxUnavailableError:
+            return {"error": "Code execution is temporarily unavailable."}, True
+
+        executed_code.append(code)
+        emit("code", {"code": code, "purpose": args.get("purpose", "")})
+
+        if not result.ok:
+            return {"error": (result.error or "execution failed")[-2000:]}, True
+        if result.chart:
+            spec = validate_chart(result.chart)
+            if spec:
+                payload = spec.model_dump()
+                charts.append(payload)
+                emit("chart", payload)
+        return {
+            "result": _truncate_for_llm(result.result),
+            "stdout": result.stdout[-2000:] if result.stdout else "",
+        }, False
+
+    async def _handle_mutation(self, session, name, args, emit) -> tuple[dict, bool] | None:
+        tool = self._registry.get_mutation(name)
+        try:
+            df = self._vm.load_version(session)
+            validated = tool.validate(df, args)
+            preview = tool.preview(df, validated)
+        except ToolArgError as e:
+            return {"error": str(e)}, True
+        except Exception as e:
+            log.exception("mutation preview %s failed", name)
+            return {"error": f"{type(e).__name__}: {e}"}, True
+
+        if tool.destructive:
+            action = self._confirmations.put(
+                PendingAction(
+                    session_id=session.id,
+                    tool=name,
+                    args=validated,
+                    preview_payload=preview.to_payload(),
+                    base_version=session.current_version,
+                )
+            )
+            emit(
+                "confirmation_required",
+                {
+                    "action_id": action.id,
+                    "tool": name,
+                    "new_version": session.current_version + 1,
+                    **preview.to_payload(),
+                },
+            )
+            self._messages.add(
+                ChatMessage(
+                    session_id=session.id,
+                    role=MessageRole.ASSISTANT,
+                    content="",
+                    meta={"confirmation": {"action_id": action.id, "tool": name, **preview.to_payload()}},
+                )
+            )
+            return None  # pause the turn; confirm_action continues the story
+
+        # non-destructive: apply immediately
+        try:
+            event, df = await self._vm.apply_mutation(
+                session,
+                tool.name,
+                validated,
+                tool.summary_key,
+                preview.summary_params,
+                expected_parent=session.current_version,
+            )
+        except AppError:
+            raise
+        except Exception as e:
+            log.exception("mutation apply %s failed", tool.name)
+            return {"error": f"{type(e).__name__}: {e}"}, True
+        payload = _version_payload(event, df)
+        emit("version_created", payload)
+        self._messages.add(
+            ChatMessage(
+                session_id=session.id,
+                role=MessageRole.SYSTEM,
+                content="",
+                meta={"version_created": payload},
+            )
+        )
+        return {"applied": True, "new_version": event.version, **preview.to_payload()}, False
+
+    # ---------------------------------------------------------- confirm path
+
+    async def confirm_action(self, session: Session, action_id: str) -> dict[str, Any]:
+        """User pressed 'Yes' on a destructive mutation."""
+        action = self._confirmations.consume(session.id, action_id, session.current_version)
+        tool = self._registry.get_mutation(action.tool)
+        event, df = await self._vm.apply_mutation(
+            session,
+            action.tool,
+            action.args,
+            tool.summary_key,
+            action.preview_payload.get("summary_params", {}),
+            expected_parent=action.base_version,
+        )
+        payload = _version_payload(event, df)
+        self._bus.publish(
+            session.id,
+            AgentEvent(type="version_created", turn_id=new_id(), payload=payload),
+        )
+        self._messages.add(
+            ChatMessage(
+                session_id=session.id,
+                role=MessageRole.SYSTEM,
+                content="",
+                meta={"version_created": payload},
+            )
+        )
+        return payload
+
+    def cancel_action(self, session: Session, action_id: str) -> bool:
+        return self._confirmations.cancel(session.id, action_id)
+
+    # ------------------------------------------------------------------ misc
+
+    def _build_history(self, session: Session) -> list[gt.Content]:
+        history = self._messages.list(session.id, limit=self._history_turns * 2)
+        contents: list[gt.Content] = []
+        for message in history:
+            if message.role == MessageRole.USER:
+                contents.append(gt.Content(role="user", parts=[gt.Part(text=message.content)]))
+            elif message.role == MessageRole.ASSISTANT and message.content:
+                contents.append(gt.Content(role="model", parts=[gt.Part(text=message.content)]))
+        return contents
+
+    def _save_assistant(self, session, text, executed_code, charts, emit, turn_id) -> None:
+        message = ChatMessage(
+            session_id=session.id,
+            role=MessageRole.ASSISTANT,
+            content=text,
+            code="\n\n# ---\n\n".join(executed_code) if executed_code else None,
+            chart=charts[-1] if charts else None,
+        )
+        self._messages.add(message)
+        emit("message_saved", {"message_id": message.id})
+
+
+def _version_payload(event, df) -> dict[str, Any]:
+    return {
+        "version": event.version,
+        "parent_version": event.parent_version,
+        "kind": event.kind.value,
+        "summary_key": event.summary_key,
+        "summary_params": event.summary_params,
+        "row_count": df.height,
+        "col_count": df.width,
+    }
+
+
+def _safe_args(args: dict[str, Any]) -> dict[str, Any]:
+    out = {}
+    for k, v in args.items():
+        if k == "code":
+            continue  # streamed separately via the code event
+        out[k] = v if isinstance(v, (int, float, bool)) else str(v)[:120]
+    return out
+
+
+def _truncate_for_llm(data: Any, limit: int = 8000) -> Any:
+    """Keep tool payloads inside a sane token budget."""
+    text = json.dumps(data, ensure_ascii=False, default=str)
+    if len(text) <= limit:
+        return data
+    return {"truncated": True, "preview": text[:limit]}

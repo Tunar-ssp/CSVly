@@ -1,0 +1,83 @@
+"""Application configuration loaded from environment / .env file."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(BASE_DIR.parent / ".env", BASE_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # --- General ---
+    app_name: str = "DataSöhbət"
+    debug: bool = False
+    data_dir: Path = BASE_DIR / "data"
+
+    # --- LLM ---
+    gemini_keys: str = Field(default="", description="Comma-separated Gemini API keys")
+    gemini_model: str = "gemini-2.0-flash"
+    gemini_model_fallback: str = "gemini-2.5-flash"
+    llm_max_output_tokens: int = 4096
+    llm_request_timeout_s: float = 60.0
+    # Free-tier defaults per key (conservative)
+    key_rpm_limit: int = 10
+    key_rpd_limit: int = 200
+    key_tpm_limit: int = 250_000
+
+    # --- Agent ---
+    agent_max_iterations: int = 6
+    agent_history_turns: int = 12
+    agent_code_repair_attempts: int = 2
+
+    # --- Ingestion ---
+    max_upload_bytes: int = 200 * 1024 * 1024
+    lazy_scan_threshold_bytes: int = 20 * 1024 * 1024
+    profile_top_values: int = 5
+    infer_schema_rows: int = 10_000
+
+    # --- Sandbox ---
+    sandbox_enabled: bool = True
+    sandbox_image: str = "datasohbet-executor:latest"
+    sandbox_mem_limit: str = "1g"
+    sandbox_cpus: float = 1.0
+    sandbox_pids_limit: int = 64
+    sandbox_exec_timeout_s: float = 15.0
+    sandbox_max_execs_per_container: int = 200
+    sandbox_pool_size: int = 1
+
+    # --- Versioning ---
+    snapshot_keep_last: int = 5
+    snapshot_max_total: int = 20
+
+    @field_validator("data_dir", mode="after")
+    @classmethod
+    def _ensure_data_dir(cls, v: Path) -> Path:
+        v.mkdir(parents=True, exist_ok=True)
+        return v
+
+    @property
+    def gemini_key_list(self) -> list[str]:
+        """Parsed, de-duplicated (order-preserving) key list."""
+        seen: set[str] = set()
+        keys: list[str] = []
+        for raw in self.gemini_keys.split(","):
+            k = raw.strip()
+            if k and k not in seen:
+                seen.add(k)
+                keys.append(k)
+        return keys
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
