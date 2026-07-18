@@ -9,7 +9,7 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
-from app.errors import AllKeysExhaustedError, LLMError
+from app.errors import AllKeysExhaustedError, LLMError, NoValidKeysError
 from app.llm.key_state import ApiKey, KeyStatus
 from app.llm.rate_limits import KeyRateCounters
 
@@ -50,6 +50,8 @@ class KeyPool:
         async with self._lock:
             available = [k for k in self._keys if k.is_available()]
             if not available:
+                if all(k.status == KeyStatus.DEAD for k in self._keys):
+                    raise NoValidKeysError()
                 raise AllKeysExhaustedError(self._earliest_available_s())
             # least-recently-used spreads load across the whole pool
             chosen = min(available, key=lambda k: k.last_used_at)
@@ -107,6 +109,8 @@ class KeyPool:
                         break
                     await asyncio.sleep(0.5 * server_retries + random.random() * 0.5)
 
+        if isinstance(last_error, AuthError) and all(k.status == KeyStatus.DEAD for k in self._keys):
+            raise NoValidKeysError()
         if isinstance(last_error, RateLimitedError) or last_error is None:
             raise AllKeysExhaustedError(self._earliest_available_s())
         raise LLMError(params={"reason": type(last_error).__name__})

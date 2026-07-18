@@ -82,6 +82,13 @@ class LLMError(AppError):
     message_key = "error.llm"
 
 
+class NoValidKeysError(LLMError):
+    """Every configured key was rejected by the API (invalid/revoked)."""
+
+    status_code = 502
+    message_key = "error.no_valid_keys"
+
+
 class AllKeysExhaustedError(LLMError):
     status_code = 503
     message_key = "error.all_keys_exhausted"

@@ -6,8 +6,6 @@ confirmation event → confirm → version_created; tool error → repair.
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 
 from app.agent.confirmation import ConfirmationStore
@@ -16,7 +14,6 @@ from app.agent.tools.registry import ToolRegistry
 from app.ingestion.models import FileMeta
 from app.ingestion.profiler import build_profile
 from app.llm.client import LLMTurn, ToolCall
-from app.sessions.store import MessageStore
 from app.streaming.bus import EventBus
 
 

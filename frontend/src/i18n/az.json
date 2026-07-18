@@ -92,6 +92,7 @@
     "error.llm": "AI xidmətində xəta baş verdi.",
     "error.llm_not_configured": "AI açarları qurulmayıb.",
     "error.all_keys_exhausted": "Xidmət hazırda məşğuldur. ~{{retry_after_s}} saniyə sonra yenidən cəhd et.",
+    "error.no_valid_keys": "AI API açarları etibarsızdır. Serverdəki .env faylında GEMINI_KEYS dəyərini yoxlayın.",
     "error.llm_blocked": "Cavab təhlükəsizlik səbəbindən bloklandı.",
     "error.llm_parse": "AI cavabını emal etmək mümkün olmadı.",
     "error.sandbox": "Kod icrasında xəta baş verdi.",

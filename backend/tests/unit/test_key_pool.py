@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from app.errors import AllKeysExhaustedError
+from app.errors import AllKeysExhaustedError, NoValidKeysError
 from app.llm.key_pool import AuthError, KeyPool, RateLimitedError, ServerError
 from app.llm.key_state import KeyStatus
 
@@ -44,13 +44,27 @@ async def test_dead_key_never_reused():
         calls.append(key)
         raise AuthError()
 
-    with pytest.raises(Exception):
+    with pytest.raises(NoValidKeysError):
         await pool.execute(fail_auth)
     dead = [k for k in pool._keys if k.status == KeyStatus.DEAD]
     assert len(dead) == 2
 
-    with pytest.raises(AllKeysExhaustedError):
+    with pytest.raises(NoValidKeysError):
         await pool.acquire()
+
+
+async def test_partial_dead_pool_still_reports_exhausted_not_invalid():
+    """One DEAD + one rate-limited key: the busy message (with ETA) is correct,
+    not the invalid-keys one."""
+    pool = make_pool(2)
+
+    async def fn(key):
+        if key.endswith("00-abcd"):
+            raise AuthError()
+        raise RateLimitedError(retry_after_s=30.0)
+
+    with pytest.raises(AllKeysExhaustedError):
+        await pool.execute(fn)
 
 
 async def test_server_error_retries_same_key_then_moves_on():
@@ -132,3 +146,23 @@ def test_snapshot_masks_keys():
 def test_empty_pool_rejected():
     with pytest.raises(ValueError):
         KeyPool([], 10, 100, 1000)
+
+
+def test_translate_error_maps_400_invalid_key_to_auth():
+    """Gemini rejects bad keys with 400 API_KEY_INVALID, not 401/403."""
+    from google.genai import errors as genai_errors
+
+    from app.llm.client import _translate_error
+
+    e = genai_errors.ClientError(
+        400,
+        {
+            "error": {
+                "code": 400,
+                "message": "API key not valid. Please pass a valid API key.",
+                "status": "INVALID_ARGUMENT",
+                "details": [{"reason": "API_KEY_INVALID"}],
+            }
+        },
+    )
+    assert isinstance(_translate_error(e), AuthError)

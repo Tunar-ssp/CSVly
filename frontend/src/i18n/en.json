@@ -92,6 +92,7 @@
     "error.llm": "The AI service returned an error.",
     "error.llm_not_configured": "AI keys are not configured.",
     "error.all_keys_exhausted": "The service is busy. Try again in ~{{retry_after_s}}s.",
+    "error.no_valid_keys": "The AI API keys are invalid or revoked. Check GEMINI_KEYS in the server .env file.",
     "error.llm_blocked": "The response was blocked for safety reasons.",
     "error.llm_parse": "Could not process the AI response.",
     "error.sandbox": "Code execution failed.",

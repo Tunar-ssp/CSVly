@@ -50,7 +50,7 @@ def _translate_error(e: Exception) -> Exception:
             retry_after = _parse_retry_delay(message)
             daily = "PerDay" in message or "per day" in message.lower()
             return RateLimitedError(retry_after, daily=daily)
-        if code in (401, 403):
+        if code in (401, 403) or "API_KEY_INVALID" in message or "API key not valid" in message:
             return AuthError(message)
         if code >= 500 or code == 0:
             return ServerError(message)
