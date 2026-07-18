@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import shutil
 from pathlib import Path
 
 from fastapi import APIRouter, UploadFile
@@ -33,7 +32,7 @@ class SheetChoiceRequest(BaseModel):
 @router.post("/sessions/{session_id}/upload", response_model=UploadResponse)
 async def upload(session_id: str, file: UploadFile) -> UploadResponse:
     services = get_services()
-    session = services.sessions.get(session_id)
+    services.sessions.get(session_id)
     if not file.filename:
         raise BadRequestError(params={"reason": "missing filename"})
 

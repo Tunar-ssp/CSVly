@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+
 from fastapi import APIRouter
 
 from app.api.schemas.common import OkResponse
@@ -47,10 +49,8 @@ def get_session(session_id: str) -> SessionDetailResponse:
     session = services.sessions.get(session_id)
     detail = SessionDetailResponse(**_to_response(session).model_dump())
     if session.has_data:
-        try:
+        with contextlib.suppress(NoDataUploadedError):
             detail.profile = services.profiles.get(session)
-        except NoDataUploadedError:
-            pass
         detail.versions = [
             VersionInfo(
                 version=e.version,

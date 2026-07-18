@@ -10,6 +10,7 @@ Isolation model:
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from pathlib import Path
 
@@ -82,7 +83,7 @@ def start_executor(
         nano_cpus=int(cpus * 1e9),
         pids_limit=pids_limit,
         read_only=True,
-        tmpfs={"/work": "size=256m", "/tmp": "size=64m"},
+        tmpfs={"/work": "size=256m,mode=1777", "/tmp": "size=64m,mode=1777"},
         volumes={str(data_dir.resolve()): {"bind": "/data", "mode": "ro"}},
         labels={LABEL: "1"},
         security_opt=["no-new-privileges"],
@@ -98,7 +99,5 @@ def start_executor(
 
 
 def stop_executor(container) -> None:
-    try:
+    with contextlib.suppress(NotFound, DockerException):
         container.remove(force=True)
-    except (NotFound, DockerException):
-        pass

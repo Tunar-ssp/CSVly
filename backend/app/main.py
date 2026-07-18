@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.config import get_settings
-from app.dependencies import build_services, get_services, set_services
+from app.dependencies import build_services, set_services
 from app.errors import AppError
 from app.logging_conf import new_request_id, setup_logging
 

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import logging
 
-import polars as pl
-
 from app.sessions.models import Session
 from app.versioning.version_manager import VersionManager
 

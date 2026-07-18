@@ -10,7 +10,7 @@ COOLING/EXHAUSTED ──timer─► ACTIVE
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 
 from app.llm.rate_limits import KeyRateCounters

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 import polars as pl
@@ -62,10 +63,8 @@ def _profile_column(df: pl.DataFrame, sem: type_inference.ColumnSemantics) -> Co
     if non_null.is_empty():
         return profile
 
-    try:
+    with contextlib.suppress(Exception):
         profile.unique_count = s.n_unique()
-    except Exception:
-        pass
 
     dtype = s.dtype
     try:

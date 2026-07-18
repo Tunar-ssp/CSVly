@@ -8,6 +8,7 @@ the parent kills the whole group on timeout. The container itself has no
 network and a read-only /data mount, so isolation layers stack.
 """
 
+import contextlib
 import json
 import os
 import signal
@@ -22,7 +23,8 @@ MAX_STDOUT = 64 * 1024
 RUNNER_TEMPLATE = r'''
 import json, math, resource, sys
 
-resource.setrlimit(resource.RLIMIT_AS, (768 * 1024 * 1024, 768 * 1024 * 1024))
+# CPU cap protects against busy loops; real-memory caps come from the
+# container cgroup (RLIMIT_AS would fight polars' virtual-memory arenas).
 resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
 
 import polars as pl
@@ -89,10 +91,8 @@ def run_code(code: str, df_path: str, timeout_s: float) -> dict:
         stdout, _ = proc.communicate(timeout=timeout_s)
     except subprocess.TimeoutExpired:
         timed_out = True
-        try:
+        with contextlib.suppress(ProcessLookupError):
             os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
         stdout, _ = proc.communicate()
 
     duration_ms = int((time.monotonic() - start) * 1000)

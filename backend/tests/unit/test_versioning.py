@@ -1,9 +1,9 @@
 import pytest
 
 from app.errors import ConcurrentMutationError, VersionNotFoundError
+from app.ingestion.models import FileMeta
 from app.versioning import replay, script_export
 from app.versioning.events import effective_lineage
-from app.ingestion.models import FileMeta
 
 
 async def test_upload_creates_v0(seeded):
@@ -90,7 +90,9 @@ async def test_effective_lineage_resolves_reverts(seeded):
 
 
 async def test_script_export_reproduces_current_version(seeded, registry, tmp_path):
-    import subprocess, sys
+    import subprocess
+    import sys
+
     import polars as pl
 
     vm, session, df = seeded
