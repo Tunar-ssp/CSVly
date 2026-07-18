@@ -16,6 +16,7 @@ export type ChatItem =
       id: string;
       text: string;
       code: string | null;
+      codeOutput: string | null;
       chart: ChartSpec | null;
       streaming: boolean;
       toolStatus: string | null;
@@ -34,7 +35,7 @@ interface ChatState {
   ensureAssistant: (turnId: string) => void;
   appendToken: (turnId: string, text: string) => void;
   setToolStatus: (turnId: string, tool: string | null) => void;
-  attachCode: (turnId: string, code: string) => void;
+  attachCode: (turnId: string, code: string, output?: string) => void;
   attachChart: (turnId: string, chart: ChartSpec) => void;
   addConfirmation: (payload: ConfirmationPayload) => void;
   setConfirmationState: (actionId: string, state: "pending" | "applying" | "resolved") => void;
@@ -80,6 +81,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
               id: message.id,
               text: message.content,
               code: message.code,
+              codeOutput: null,
               chart: message.chart,
               streaming: false,
               toolStatus: null,
@@ -104,6 +106,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             id: turnId,
             text: "",
             code: null,
+            codeOutput: null,
             chart: null,
             streaming: true,
             toolStatus: null,
@@ -133,12 +136,20 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }));
   },
 
-  attachCode: (turnId, code) => {
+  attachCode: (turnId, code, output) => {
     get().ensureAssistant(turnId);
     set((s) => ({
       items: s.items.map((item) =>
         item.kind === "assistant" && item.id === turnId
-          ? { ...item, code: item.code ? `${item.code}\n\n# ---\n\n${code}` : code }
+          ? {
+              ...item,
+              code: item.code ? `${item.code}\n\n# ---\n\n${code}` : code,
+              codeOutput: output
+                ? item.codeOutput
+                  ? `${item.codeOutput}\n---\n${output}`
+                  : output
+                : item.codeOutput,
+            }
           : item,
       ),
     }));

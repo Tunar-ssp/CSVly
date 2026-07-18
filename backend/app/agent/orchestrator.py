@@ -193,16 +193,25 @@ class AgentOrchestrator:
             return {"error": "Code execution is temporarily unavailable."}, True
 
         executed_code.append(code)
-        emit("code", {"code": code, "purpose": args.get("purpose", "")})
 
         if not result.ok:
-            return {"error": (result.error or "execution failed")[-2000:]}, True
+            error_text = (result.error or "execution failed")[-2000:]
+            emit("code", {"code": code, "purpose": args.get("purpose", ""), "output": error_text})
+            return {"error": error_text}, True
         if result.chart:
             spec = validate_chart(result.chart)
             if spec:
                 payload = spec.model_dump()
                 charts.append(payload)
                 emit("chart", payload)
+        output = result.stdout[-2000:] if result.stdout else ""
+        if result.result:
+            try:
+                rendered = json.dumps(result.result, ensure_ascii=False, indent=1, default=str)[:1500]
+                output = f"{output}\n{rendered}" if output else rendered
+            except (TypeError, ValueError):
+                pass
+        emit("code", {"code": code, "purpose": args.get("purpose", ""), "output": output})
         return {
             "result": _truncate_for_llm(result.result),
             "stdout": result.stdout[-2000:] if result.stdout else "",

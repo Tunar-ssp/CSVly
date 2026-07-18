@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { paramsToStrings } from "../../lib/format";
+import { renderMarkdown } from "../../lib/markdown";
 import { useChatStore, type ChatItem } from "../../state/chatStore";
 import { ChartRenderer } from "../charts/ChartRenderer";
 import { VersionDivider } from "../versions/VersionDivider";
@@ -20,7 +21,12 @@ function Item({ item }: { item: ChatItem }) {
     case "assistant":
       return (
         <div className="msg msg--assistant fade-in">
-          {item.text && <p className="msg__text">{item.text}</p>}
+          {item.text && (
+            <div
+              className="msg__text md"
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(item.text) }}
+            />
+          )}
           {item.toolStatus && (
             <p className="msg__status">{t("chat.running_tool", { tool: item.toolStatus })}</p>
           )}
@@ -28,7 +34,7 @@ function Item({ item }: { item: ChatItem }) {
             <p className="msg__status">{t("chat.thinking")}</p>
           )}
           {item.chart && <ChartRenderer spec={item.chart} />}
-          {item.code && <CodeToggle code={item.code} />}
+          {item.code && <CodeToggle code={item.code} output={item.codeOutput} />}
         </div>
       );
     case "confirmation":

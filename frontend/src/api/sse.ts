@@ -5,7 +5,7 @@ import type { ChartSpec, ConfirmationPayload, VersionCreatedPayload } from "./ty
 export interface StreamHandlers {
   onToken?: (turnId: string, text: string) => void;
   onToolStatus?: (turnId: string, tool: string) => void;
-  onCode?: (turnId: string, code: string) => void;
+  onCode?: (turnId: string, code: string, output?: string) => void;
   onChart?: (turnId: string, chart: ChartSpec) => void;
   onConfirmation?: (turnId: string, payload: ConfirmationPayload) => void;
   onVersionCreated?: (payload: VersionCreatedPayload) => void;
@@ -80,7 +80,7 @@ export class ChatStream {
         h.onToolStatus?.(turnId, data.tool ?? "");
         break;
       case "code":
-        if (data.code) h.onCode?.(turnId, data.code);
+        if (data.code) h.onCode?.(turnId, data.code, data.output);
         break;
       case "chart":
         h.onChart?.(turnId, data as ChartSpec);

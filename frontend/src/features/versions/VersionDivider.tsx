@@ -10,6 +10,7 @@ export function VersionDivider({ payload }: { payload: VersionCreatedPayload }) 
   const { t } = useTranslation();
   const lang = useUiStore((s) => s.language);
   const session = useSessionStore((s) => s.session);
+  const revertTo = useSessionStore((s) => s.revertTo);
 
   const summary = t(`events.${payload.summary_key}`, paramsToStrings(payload.summary_params));
 
@@ -30,6 +31,15 @@ export function VersionDivider({ payload }: { payload: VersionCreatedPayload }) 
         >
           ↓ {t("events.download_clean")}
         </a>
+      )}
+      {session && payload.kind !== "revert" && session.current_version !== payload.parent_version && (
+        <button
+          className="link-btn"
+          onClick={() => void revertTo(payload.parent_version)}
+          title={t("events.revert_hint", { target: payload.parent_version })}
+        >
+          ⟲ {t("profile.revert")}
+        </button>
       )}
       <div className="version-divider__line" />
     </div>

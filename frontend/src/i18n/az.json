@@ -49,6 +49,7 @@
     "hide_code": "kodu gizlət",
     "copy_code": "kopyala",
     "copied": "kopyalandı",
+    "code_output": "nəticə",
     "download_chart": "qrafiki endir",
     "send": "Göndər"
   },
@@ -71,7 +72,13 @@
     "event.drop_duplicates": "Təkrar sətirlər silindi",
     "event.cast_column": "{{column}} → {{to}} tipinə çevrildi",
     "event.parse_dates": "{{column}} tarix tipinə çevrildi",
+    "event.select_columns": "Yalnız saxlanıldı: {{columns}}",
+    "event.sort_rows": "{{columns}} üzrə sıralandı ({{direction}})",
+    "event.replace_values": "{{column}}: \"{{find}}\" → \"{{replace}}\" əvəzləndi ({{changed}} xana)",
+    "event.normalize_text": "{{column}}: mətn təmizləndi ({{operations}}, {{changed}} xana)",
+    "event.remove_outliers": "{{column}}: {{rows_removed}} kənar dəyər silindi ({{method}})",
     "event.reverted": "v{{target}} versiyasına qayıdıldı",
+    "revert_hint": "Datanı v{{target}} versiyasına qaytar",
     "version_created": "v{{version}} yaradıldı · {{rows}} sətir",
     "download_clean": "təmiz CSV-ni endir",
     "download_script": "pipeline skriptini endir"

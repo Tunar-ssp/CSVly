@@ -49,6 +49,7 @@
     "hide_code": "hide code",
     "copy_code": "copy",
     "copied": "copied",
+    "code_output": "output",
     "download_chart": "download chart",
     "send": "Send"
   },
@@ -71,7 +72,13 @@
     "event.drop_duplicates": "Removed duplicate rows",
     "event.cast_column": "{{column}} converted to {{to}}",
     "event.parse_dates": "{{column}} converted to dates",
+    "event.select_columns": "Kept only: {{columns}}",
+    "event.sort_rows": "Sorted by {{columns}} ({{direction}})",
+    "event.replace_values": "{{column}}: replaced \"{{find}}\" → \"{{replace}}\" ({{changed}} cells)",
+    "event.normalize_text": "{{column}}: cleaned text ({{operations}}, {{changed}} cells)",
+    "event.remove_outliers": "{{column}}: removed {{rows_removed}} outlier rows ({{method}})",
     "event.reverted": "Reverted to v{{target}}",
+    "revert_hint": "Return the data to v{{target}}",
     "version_created": "v{{version}} created · {{rows}} rows",
     "download_clean": "download clean CSV",
     "download_script": "download pipeline script"

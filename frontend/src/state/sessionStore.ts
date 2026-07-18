@@ -37,7 +37,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
       onTurnStarted: (turnId) => chat().ensureAssistant(turnId),
       onToken: (turnId, text) => chat().appendToken(turnId, text),
       onToolStatus: (turnId, tool) => chat().setToolStatus(turnId, tool),
-      onCode: (turnId, code) => chat().attachCode(turnId, code),
+      onCode: (turnId, code, output) => chat().attachCode(turnId, code, output),
       onChart: (turnId, spec) => chat().attachChart(turnId, spec),
       onConfirmation: (_turnId, payload) => chat().addConfirmation(payload),
       onVersionCreated: (payload) => {

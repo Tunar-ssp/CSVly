@@ -13,6 +13,7 @@ import polars as pl
 from app.agent.tools.analysis import ALL_ANALYSIS
 from app.agent.tools.base import AnalysisTool, MutationTool, ToolArgError
 from app.agent.tools.mutations import ALL_MUTATIONS
+from app.agent.tools.mutations_extra import EXTRA_MUTATIONS
 
 RUN_CODE_TOOL_NAME = "run_analysis_code"
 
@@ -39,7 +40,9 @@ _RUN_CODE_DECLARATION = {
 
 class ToolRegistry:
     def __init__(self, include_run_code: bool = True):
-        self.mutations: dict[str, MutationTool] = {t.name: t for t in ALL_MUTATIONS}
+        self.mutations: dict[str, MutationTool] = {
+            t.name: t for t in [*ALL_MUTATIONS, *EXTRA_MUTATIONS]
+        }
         self.analysis: dict[str, AnalysisTool] = {t.name: t for t in ALL_ANALYSIS}
         self.include_run_code = include_run_code
 

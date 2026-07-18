@@ -25,8 +25,9 @@ class Settings(BaseSettings):
 
     # --- LLM ---
     gemini_keys: str = Field(default="", description="Comma-separated Gemini API keys")
-    gemini_model: str = "gemini-2.0-flash"
-    gemini_model_fallback: str = "gemini-2.5-flash"
+    # gemini-2.0-flash was removed from the free tier (quota 0) — keep 2.5+ here
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_model_fallback: str = "gemini-2.5-flash-lite"
     llm_max_output_tokens: int = 4096
     llm_request_timeout_s: float = 60.0
     # Free-tier defaults per key (conservative)

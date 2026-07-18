@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export function CodeToggle({ code }: { code: string }) {
+export function CodeToggle({ code, output }: { code: string; output?: string | null }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -26,6 +26,14 @@ export function CodeToggle({ code }: { code: string }) {
           <pre>
             <code>{code}</code>
           </pre>
+          {output && (
+            <>
+              <div className="code-panel__output-label">{t("chat.code_output")}</div>
+              <pre className="code-panel__output">
+                <code>{output}</code>
+              </pre>
+            </>
+          )}
         </div>
       )}
     </div>
