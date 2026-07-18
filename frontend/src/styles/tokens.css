@@ -1,0 +1,86 @@
+/* Design tokens — the entire visual language lives here.
+   Quiet neutral surfaces, hairline borders, a single indigo accent. */
+
+:root {
+  color-scheme: light;
+
+  /* surfaces */
+  --surface-0: #f4f4f3;
+  --surface-1: #fcfcfb;
+  --surface-2: #ffffff;
+  --surface-hover: #f0f0ee;
+
+  /* ink */
+  --text-primary: #171614;
+  --text-secondary: #52514e;
+  --text-muted: #8a8985;
+
+  /* accent — interactive affordances only, never chart series */
+  --accent: #534ab7;
+  --accent-hover: #443c9e;
+  --accent-soft: #eeedf8;
+
+  /* semantic */
+  --warn-ink: #854f0b;
+  --warn-bg: #fdf3e2;
+  --danger-ink: #b3362f;
+  --danger-bg: #fbeceb;
+
+  /* lines */
+  --border: rgba(23, 22, 20, 0.12);
+  --border-strong: rgba(23, 22, 20, 0.22);
+
+  /* chart series — validated categorical order (do not re-order) */
+  --series-1: #2a78d6;
+  --series-2: #008300;
+  --series-3: #e87ba4;
+  --series-4: #eda100;
+  --series-5: #1baf7a;
+  --series-6: #eb6834;
+
+  /* geometry */
+  --radius: 8px;
+  --radius-lg: 12px;
+  --hairline: 0.5px;
+
+  /* type */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-0: #131312;
+  --surface-1: #1a1a19;
+  --surface-2: #222221;
+  --surface-hover: #292927;
+
+  --text-primary: #f2f1ee;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8a8985;
+
+  --accent: #8d85dd;
+  --accent-hover: #a49de6;
+  --accent-soft: #2b2843;
+
+  --warn-ink: #e0a95c;
+  --warn-bg: #33291a;
+  --danger-ink: #e57d76;
+  --danger-bg: #3a2321;
+
+  --border: rgba(242, 241, 238, 0.12);
+  --border-strong: rgba(242, 241, 238, 0.24);
+
+  --series-1: #3987e5;
+  --series-2: #008300;
+  --series-3: #d55181;
+  --series-4: #c98500;
+  --series-5: #199e70;
+  --series-6: #d95926;
+}

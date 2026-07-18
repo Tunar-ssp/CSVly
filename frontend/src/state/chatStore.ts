@@ -1,0 +1,198 @@
+/** Chat timeline state: messages, live streaming buffers, pending confirmations. */
+
+import { create } from "zustand";
+
+import type {
+  ApiMessage,
+  ChartSpec,
+  ConfirmationPayload,
+  VersionCreatedPayload,
+} from "../api/types";
+
+export type ChatItem =
+  | { kind: "user"; id: string; text: string }
+  | {
+      kind: "assistant";
+      id: string;
+      text: string;
+      code: string | null;
+      chart: ChartSpec | null;
+      streaming: boolean;
+      toolStatus: string | null;
+    }
+  | { kind: "confirmation"; id: string; payload: ConfirmationPayload; state: "pending" | "applying" | "resolved" }
+  | { kind: "version"; id: string; payload: VersionCreatedPayload }
+  | { kind: "error"; id: string; key: string; params: Record<string, unknown> };
+
+interface ChatState {
+  items: ChatItem[];
+  busy: boolean;
+  suggestions: string[];
+
+  loadHistory: (messages: ApiMessage[]) => void;
+  addUser: (text: string) => void;
+  ensureAssistant: (turnId: string) => void;
+  appendToken: (turnId: string, text: string) => void;
+  setToolStatus: (turnId: string, tool: string | null) => void;
+  attachCode: (turnId: string, code: string) => void;
+  attachChart: (turnId: string, chart: ChartSpec) => void;
+  addConfirmation: (payload: ConfirmationPayload) => void;
+  setConfirmationState: (actionId: string, state: "pending" | "applying" | "resolved") => void;
+  addVersion: (payload: VersionCreatedPayload) => void;
+  addError: (key: string, params: Record<string, unknown>) => void;
+  finishTurn: (turnId: string) => void;
+  setSuggestions: (items: string[]) => void;
+  reset: () => void;
+}
+
+let counter = 0;
+const localId = () => `local-${++counter}`;
+
+export const useChatStore = create<ChatState>((set, get) => ({
+  items: [],
+  busy: false,
+  suggestions: [],
+
+  loadHistory: (messages) =>
+    set({
+      items: messages.flatMap<ChatItem>((message) => {
+        if (message.meta?.version_created) {
+          return [{ kind: "version", id: message.id, payload: message.meta.version_created }];
+        }
+        if (message.meta?.confirmation) {
+          // historical confirmations are shown resolved (no live buttons)
+          return [
+            {
+              kind: "confirmation",
+              id: message.id,
+              payload: message.meta.confirmation,
+              state: "resolved",
+            },
+          ];
+        }
+        if (message.role === "user") {
+          return [{ kind: "user", id: message.id, text: message.content }];
+        }
+        if (message.role === "assistant" && (message.content || message.code || message.chart)) {
+          return [
+            {
+              kind: "assistant",
+              id: message.id,
+              text: message.content,
+              code: message.code,
+              chart: message.chart,
+              streaming: false,
+              toolStatus: null,
+            },
+          ];
+        }
+        return [];
+      }),
+    }),
+
+  addUser: (text) =>
+    set((s) => ({ items: [...s.items, { kind: "user", id: localId(), text }], busy: true })),
+
+  ensureAssistant: (turnId) => {
+    const exists = get().items.some((i) => i.kind === "assistant" && i.id === turnId);
+    if (!exists) {
+      set((s) => ({
+        items: [
+          ...s.items,
+          {
+            kind: "assistant",
+            id: turnId,
+            text: "",
+            code: null,
+            chart: null,
+            streaming: true,
+            toolStatus: null,
+          },
+        ],
+      }));
+    }
+  },
+
+  appendToken: (turnId, text) => {
+    get().ensureAssistant(turnId);
+    set((s) => ({
+      items: s.items.map((item) =>
+        item.kind === "assistant" && item.id === turnId
+          ? { ...item, text: item.text + text, toolStatus: null }
+          : item,
+      ),
+    }));
+  },
+
+  setToolStatus: (turnId, tool) => {
+    get().ensureAssistant(turnId);
+    set((s) => ({
+      items: s.items.map((item) =>
+        item.kind === "assistant" && item.id === turnId ? { ...item, toolStatus: tool } : item,
+      ),
+    }));
+  },
+
+  attachCode: (turnId, code) => {
+    get().ensureAssistant(turnId);
+    set((s) => ({
+      items: s.items.map((item) =>
+        item.kind === "assistant" && item.id === turnId
+          ? { ...item, code: item.code ? `${item.code}\n\n# ---\n\n${code}` : code }
+          : item,
+      ),
+    }));
+  },
+
+  attachChart: (turnId, chart) => {
+    get().ensureAssistant(turnId);
+    set((s) => ({
+      items: s.items.map((item) =>
+        item.kind === "assistant" && item.id === turnId ? { ...item, chart } : item,
+      ),
+    }));
+  },
+
+  addConfirmation: (payload) =>
+    set((s) => ({
+      items: [
+        ...s.items,
+        { kind: "confirmation", id: payload.action_id, payload, state: "pending" },
+      ],
+      busy: false,
+    })),
+
+  setConfirmationState: (actionId, state) =>
+    set((s) => ({
+      items: s.items.map((item) =>
+        item.kind === "confirmation" && item.payload.action_id === actionId
+          ? { ...item, state }
+          : item,
+      ),
+    })),
+
+  addVersion: (payload) =>
+    set((s) => ({ items: [...s.items, { kind: "version", id: localId(), payload }] })),
+
+  addError: (key, params) =>
+    set((s) => ({ items: [...s.items, { kind: "error", id: localId(), key, params }], busy: false })),
+
+  finishTurn: (turnId) =>
+    set((s) => ({
+      busy: false,
+      items: s.items
+        .map((item) =>
+          item.kind === "assistant" && item.id === turnId
+            ? { ...item, streaming: false, toolStatus: null }
+            : item,
+        )
+        // drop empty assistant shells (e.g. turn ended in a confirmation card)
+        .filter(
+          (item) =>
+            !(item.kind === "assistant" && item.id === turnId && !item.text && !item.code && !item.chart),
+        ),
+    })),
+
+  setSuggestions: (items) => set({ suggestions: items }),
+  reset: () => set({ items: [], busy: false, suggestions: [] }),
+}));

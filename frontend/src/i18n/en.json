@@ -1,0 +1,108 @@
+{
+  "app": {
+    "title": "DataSöhbət",
+    "subtitle": "AI data analysis assistant"
+  },
+  "upload": {
+    "drop_title": "Drop a CSV or Excel file here",
+    "drop_hint": "or click to browse — up to {{maxMb}} MB",
+    "uploading": "Uploading…",
+    "profiling": "Profiling…",
+    "choose_sheet": "Choose a sheet",
+    "sheet_hint": "This Excel workbook has several sheets:"
+  },
+  "profile": {
+    "rows": "rows",
+    "cols": "columns",
+    "nulls_stat": "Missing values",
+    "nulls_value": "{{n}} cells",
+    "in_column": "in {{column}}",
+    "period": "Period",
+    "duplicates": "Duplicate rows",
+    "columns_title": "Columns",
+    "no_issues": "No issues found",
+    "revert": "undo",
+    "version": "v{{version}}"
+  },
+  "warnings": {
+    "title": "Warnings",
+    "warning.high_null_ratio": "{{column}}: {{pct}}% of values are missing ({{count}} cells)",
+    "warning.numeric_stored_as_text": "{{column}}: numbers stored as text",
+    "warning.text_in_numeric_column": "{{column}}: text found in a numeric column",
+    "warning.mixed_date_formats": "{{column}}: mixed date formats",
+    "warning.ambiguous_date_order": "{{column}}: day/month order is ambiguous",
+    "warning.all_null_column": "{{column}}: column is entirely empty",
+    "warning.constant_column": "{{column}}: all values are identical",
+    "warning.duplicate_rows": "{{count}} duplicate rows found",
+    "warning.duplicate_column": "Duplicate column name: {{column}}",
+    "warning.unnamed_column": "Unnamed column: {{column}}",
+    "warning.encoding_replaced_chars": "Encoding issue: {{count}} characters lost",
+    "warning.ragged_rows": "Uneven rows were repaired",
+    "warning.header_only": "The file contains only a header row"
+  },
+  "chat": {
+    "placeholder": "Ask a question or type a command…",
+    "suggestions_title": "Suggested questions:",
+    "thinking": "Thinking…",
+    "running_tool": "Running {{tool}}…",
+    "show_code": "show code",
+    "hide_code": "hide code",
+    "copy_code": "copy",
+    "copied": "copied",
+    "download_chart": "download chart",
+    "send": "Send"
+  },
+  "confirm": {
+    "title_rows": "{{rows_removed}} rows will be deleted ({{pct}}% of total). Version v{{new_version}} will be created. Confirm?",
+    "title_cols": "{{n}} column(s) will be deleted: {{columns}}. Version v{{new_version}} will be created. Confirm?",
+    "title_generic": "This operation will change the data and create v{{new_version}}. Confirm?",
+    "yes": "Yes, apply",
+    "no": "Cancel",
+    "stale": "The data changed in the meantime — ask again.",
+    "applying": "Applying…"
+  },
+  "events": {
+    "event.uploaded": "Uploaded {{filename}}",
+    "event.drop_null_rows": "Deleted rows with missing values",
+    "event.fill_nulls": "{{column}}: filled {{filled}} missing values ({{strategy}})",
+    "event.drop_columns": "Deleted columns: {{columns}}",
+    "event.rename_column": "{{column}} → {{new_name}}",
+    "event.filter_rows": "Filter: {{column}} {{op}} {{value}}",
+    "event.drop_duplicates": "Removed duplicate rows",
+    "event.cast_column": "{{column}} converted to {{to}}",
+    "event.parse_dates": "{{column}} converted to dates",
+    "event.reverted": "Reverted to v{{target}}",
+    "version_created": "v{{version}} created · {{rows}} rows",
+    "download_clean": "download clean CSV",
+    "download_script": "download pipeline script"
+  },
+  "errors": {
+    "error.internal": "Something went wrong. Please try again.",
+    "error.network": "Cannot reach the server.",
+    "error.session_not_found": "Session not found.",
+    "error.version_not_found": "Version not found.",
+    "error.action_not_found": "This action is no longer valid.",
+    "error.stale_action": "The data changed — this action is stale. Ask again.",
+    "error.concurrent_mutation": "Another operation is in progress. Please wait.",
+    "error.empty_file": "The file is empty.",
+    "error.file_too_large": "File is too large (max {{max_mb}} MB).",
+    "error.unsupported_format": "Unsupported format: {{extension}}",
+    "error.ingestion_failed": "Could not read the file.",
+    "error.no_data_uploaded": "Upload a file first.",
+    "error.llm": "The AI service returned an error.",
+    "error.llm_not_configured": "AI keys are not configured.",
+    "error.all_keys_exhausted": "The service is busy. Try again in ~{{retry_after_s}}s.",
+    "error.llm_blocked": "The response was blocked for safety reasons.",
+    "error.llm_parse": "Could not process the AI response.",
+    "error.sandbox": "Code execution failed.",
+    "error.sandbox_timeout": "Code execution took too long and was stopped.",
+    "error.sandbox_unavailable": "The code execution environment is unavailable.",
+    "error.agent_loop_limit": "The analysis got too complex — simplify the question and try again."
+  },
+  "common": {
+    "new_session": "New session",
+    "language": "Language",
+    "theme_light": "Light",
+    "theme_dark": "Dark"
+  }
+}

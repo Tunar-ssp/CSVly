@@ -1,0 +1,108 @@
+{
+  "app": {
+    "title": "DataSöhbət",
+    "subtitle": "AI data analitik köməkçisi"
+  },
+  "upload": {
+    "drop_title": "CSV və ya Excel faylını bura at",
+    "drop_hint": "və ya kliklə seç — maksimum {{maxMb}} MB",
+    "uploading": "Yüklənir…",
+    "profiling": "Analiz edilir…",
+    "choose_sheet": "Vərəqi seç",
+    "sheet_hint": "Bu Excel faylında bir neçə vərəq var:"
+  },
+  "profile": {
+    "rows": "sətir",
+    "cols": "sütun",
+    "nulls_stat": "Boş dəyərlər",
+    "nulls_value": "{{n}} xana",
+    "in_column": "{{column}} sütununda",
+    "period": "Dövr",
+    "duplicates": "Təkrar sətirlər",
+    "columns_title": "Sütunlar",
+    "no_issues": "Problem tapılmadı",
+    "revert": "geri al",
+    "version": "v{{version}}"
+  },
+  "warnings": {
+    "title": "Xəbərdarlıqlar",
+    "warning.high_null_ratio": "{{column}}: dəyərlərin {{pct}}%-i boşdur ({{count}} xana)",
+    "warning.numeric_stored_as_text": "{{column}}: rəqəmlər mətn kimi saxlanılıb",
+    "warning.text_in_numeric_column": "{{column}}: rəqəm sütununda mətn var",
+    "warning.mixed_date_formats": "{{column}}: qarışıq tarix formatları",
+    "warning.ambiguous_date_order": "{{column}}: gün/ay sırası qeyri-müəyyəndir",
+    "warning.all_null_column": "{{column}}: sütun tamamilə boşdur",
+    "warning.constant_column": "{{column}}: bütün dəyərlər eynidir",
+    "warning.duplicate_rows": "{{count}} təkrar sətir tapıldı",
+    "warning.duplicate_column": "Təkrar sütun adı: {{column}}",
+    "warning.unnamed_column": "Adsız sütun: {{column}}",
+    "warning.encoding_replaced_chars": "Kodlaşdırma problemi: {{count}} simvol itdi",
+    "warning.ragged_rows": "Qeyri-bərabər sətirlər düzəldildi",
+    "warning.header_only": "Faylda yalnız başlıq sətri var"
+  },
+  "chat": {
+    "placeholder": "Sual ver və ya əmr yaz…",
+    "suggestions_title": "Təklif olunan suallar:",
+    "thinking": "Düşünür…",
+    "running_tool": "{{tool}} işləyir…",
+    "show_code": "kodu göstər",
+    "hide_code": "kodu gizlət",
+    "copy_code": "kopyala",
+    "copied": "kopyalandı",
+    "download_chart": "qrafiki endir",
+    "send": "Göndər"
+  },
+  "confirm": {
+    "title_rows": "{{rows_removed}} sətir silinəcək (cəmin {{pct}}%-i). Yeni versiya v{{new_version}} yaranacaq. Təsdiqləyirsən?",
+    "title_cols": "{{n}} sütun silinəcək: {{columns}}. Yeni versiya v{{new_version}} yaranacaq. Təsdiqləyirsən?",
+    "title_generic": "Bu əməliyyat datanı dəyişəcək və v{{new_version}} yaradacaq. Təsdiqləyirsən?",
+    "yes": "Bəli, təsdiqlə",
+    "no": "İmtina",
+    "stale": "Data bu arada dəyişib — sualı yenidən ver.",
+    "applying": "Tətbiq olunur…"
+  },
+  "events": {
+    "event.uploaded": "{{filename}} yükləndi",
+    "event.drop_null_rows": "Boş dəyərli sətirlər silindi",
+    "event.fill_nulls": "{{column}}: {{filled}} boş dəyər dolduruldu ({{strategy}})",
+    "event.drop_columns": "Sütunlar silindi: {{columns}}",
+    "event.rename_column": "{{column}} → {{new_name}}",
+    "event.filter_rows": "Filtr: {{column}} {{op}} {{value}}",
+    "event.drop_duplicates": "Təkrar sətirlər silindi",
+    "event.cast_column": "{{column}} → {{to}} tipinə çevrildi",
+    "event.parse_dates": "{{column}} tarix tipinə çevrildi",
+    "event.reverted": "v{{target}} versiyasına qayıdıldı",
+    "version_created": "v{{version}} yaradıldı · {{rows}} sətir",
+    "download_clean": "təmiz CSV-ni endir",
+    "download_script": "pipeline skriptini endir"
+  },
+  "errors": {
+    "error.internal": "Daxili xəta baş verdi. Yenidən cəhd et.",
+    "error.network": "Serverlə əlaqə yoxdur.",
+    "error.session_not_found": "Sessiya tapılmadı.",
+    "error.version_not_found": "Versiya tapılmadı.",
+    "error.action_not_found": "Bu əməliyyat artıq keçərli deyil.",
+    "error.stale_action": "Data dəyişib — əməliyyat köhnəlib. Sualı yenidən ver.",
+    "error.concurrent_mutation": "Başqa əməliyyat davam edir. Bir az gözlə.",
+    "error.empty_file": "Fayl boşdur.",
+    "error.file_too_large": "Fayl çox böyükdür (maksimum {{max_mb}} MB).",
+    "error.unsupported_format": "Bu format dəstəklənmir: {{extension}}",
+    "error.ingestion_failed": "Faylı oxumaq mümkün olmadı.",
+    "error.no_data_uploaded": "Əvvəlcə fayl yüklə.",
+    "error.llm": "AI xidmətində xəta baş verdi.",
+    "error.llm_not_configured": "AI açarları qurulmayıb.",
+    "error.all_keys_exhausted": "Xidmət hazırda məşğuldur. ~{{retry_after_s}} saniyə sonra yenidən cəhd et.",
+    "error.llm_blocked": "Cavab təhlükəsizlik səbəbindən bloklandı.",
+    "error.llm_parse": "AI cavabını emal etmək mümkün olmadı.",
+    "error.sandbox": "Kod icrasında xəta baş verdi.",
+    "error.sandbox_timeout": "Kod icrası çox uzun çəkdi və dayandırıldı.",
+    "error.sandbox_unavailable": "Kod icra mühiti hazırda əlçatan deyil.",
+    "error.agent_loop_limit": "Analiz çox mürəkkəb oldu — sualı sadələşdirib yenidən ver."
+  },
+  "common": {
+    "new_session": "Yeni sessiya",
+    "language": "Dil",
+    "theme_light": "İşıqlı",
+    "theme_dark": "Qaranlıq"
+  }
+}
