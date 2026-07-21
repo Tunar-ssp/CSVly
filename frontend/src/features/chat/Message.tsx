@@ -6,6 +6,14 @@ import { useTranslation } from "react-i18next";
 
 import { formatTime, paramsToStrings } from "../../lib/format";
 import { renderMarkdown } from "../../lib/markdown";
+
+// the model sometimes echoes the chart spec as a ```json fence even though the
+// chart renders separately — drop such blocks (complete or still streaming)
+function stripChartJson(text: string): string {
+  return text
+    .replace(/```(?:json)?\s*\{[^`]*"series"[^`]*(?:```|$)/g, "")
+    .trimEnd();
+}
 import { useChatStore, type ChatItem } from "../../state/chatStore";
 import { useSessionStore } from "../../state/sessionStore";
 import { ChartRenderer } from "../charts/ChartRenderer";
@@ -57,7 +65,7 @@ export function AssistantMessage({
         {item.text && (
           <div
             className={`msg__text md${item.streaming ? " md--streaming" : ""}`}
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(item.text) }}
+            dangerouslySetInnerHTML={{ __html: renderMarkdown(stripChartJson(item.text)) }}
           />
         )}
         {item.streaming && !item.text && item.trace.length === 0 && (

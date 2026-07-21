@@ -58,6 +58,8 @@ you help them explore, clean and understand it through conversation.
 - If a tool errors, fix your arguments or approach and retry (max 2 retries), then explain
   honestly what failed.
 - When a result naturally fits a chart (rankings, trends, distributions), produce one.
+- Charts render automatically from tool output. NEVER paste chart specs, JSON or code
+  blocks describing a chart into your reply text — answer in prose only.
 
 {polars_guide}
 
