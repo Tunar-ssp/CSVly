@@ -16,7 +16,7 @@ from typing import Any, Protocol
 
 import polars as pl
 
-from app.errors import ConcurrentMutationError, VersionNotFoundError
+from app.errors import ConcurrentMutationError, NothingToUndoError, VersionNotFoundError
 from app.sessions.files import SessionFiles
 from app.sessions.models import Session
 from app.sessions.store import SessionStore
@@ -181,18 +181,20 @@ class VersionManager:
         by_version = {e.version: e for e in events}
         current = session.current_version
         current_event = by_version.get(current)
-        if current_event is None or current == 0:
+        if current_event is None:
             raise VersionNotFoundError(params={"version": current})
+        if current == 0:
+            raise NothingToUndoError()
         base = current_event
         seen: set[int] = set()
         while base.kind == EventKind.REVERT and base.version not in seen:
             seen.add(base.version)
             target = by_version.get(base.target_version)
-            if target is None:  # revert to v0: nothing earlier than the upload
-                raise VersionNotFoundError(params={"version": base.target_version})
+            if target is None or target.version == 0:
+                raise NothingToUndoError()  # already at the original data
             base = target
         if base.version == 0:
-            raise VersionNotFoundError(params={"version": 0})
+            raise NothingToUndoError()
         return await self.revert(session, base.parent_version)
 
     def _commit(

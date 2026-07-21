@@ -1,6 +1,6 @@
 import pytest
 
-from app.errors import ConcurrentMutationError, VersionNotFoundError
+from app.errors import ConcurrentMutationError, NothingToUndoError, VersionNotFoundError
 from app.ingestion.models import FileMeta
 from app.versioning import replay, script_export
 from app.versioning.events import effective_lineage
@@ -40,7 +40,7 @@ async def test_undo_returns_to_parent(seeded):
     await vm.undo(session)
     assert vm.load_version(session).height == 5
     # at the original state there is nothing earlier to undo to — no bounce
-    with pytest.raises(VersionNotFoundError):
+    with pytest.raises(NothingToUndoError):
         await vm.undo(session)
 
 

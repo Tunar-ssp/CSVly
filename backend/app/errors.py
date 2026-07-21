@@ -57,6 +57,10 @@ class BadRequestError(AppError):
     message_key = "error.bad_request"
 
 
+class NothingToUndoError(BadRequestError):
+    message_key = "error.nothing_to_undo"
+
+
 class EmptyFileError(BadRequestError):
     message_key = "error.empty_file"
 

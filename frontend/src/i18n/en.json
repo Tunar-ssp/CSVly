@@ -123,7 +123,8 @@
     "error.sandbox_timeout": "Code execution took too long and was stopped.",
     "error.sandbox_unavailable": "The code execution environment is unavailable.",
     "error.agent_loop_limit": "The analysis got too complex — simplify the question and try again.",
-    "retry": "try again"
+    "retry": "try again",
+    "error.nothing_to_undo": "Nothing to undo — the data is already at its original state."
   },
   "sidebar": {
     "preview": "Data preview",

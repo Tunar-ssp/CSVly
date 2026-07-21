@@ -123,7 +123,8 @@
     "error.sandbox_timeout": "Kod icrası çox uzun çəkdi və dayandırıldı.",
     "error.sandbox_unavailable": "Kod icra mühiti hazırda əlçatan deyil.",
     "error.agent_loop_limit": "Analiz çox mürəkkəb oldu — sualı sadələşdirib yenidən ver.",
-    "retry": "yenidən cəhd et"
+    "retry": "yenidən cəhd et",
+    "error.nothing_to_undo": "Geri alınacaq heç nə yoxdur — data artıq ilkin vəziyyətindədir."
   },
   "sidebar": {
     "preview": "Data önizləməsi",
