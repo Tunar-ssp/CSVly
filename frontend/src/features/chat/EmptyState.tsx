@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useChatStore } from "../../state/chatStore";
 import { useSessionStore } from "../../state/sessionStore";
+import { Recipes } from "./Recipes";
 
 export function EmptyState() {
   const { t } = useTranslation();
@@ -50,6 +51,7 @@ export function EmptyState() {
           )}
         </div>
       )}
+      {hasData && <Recipes />}
     </div>
   );
 }

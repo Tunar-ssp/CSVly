@@ -43,6 +43,9 @@ class NoopProfiles:
     def save_meta(self, session_id, meta) -> None:
         pass
 
+    def get(self, session):
+        raise RuntimeError("no profile in this harness")  # resume falls back to stale prompt
+
 
 @pytest.fixture
 def harness(stores, vm, seeded):
@@ -115,6 +118,48 @@ async def test_destructive_mutation_pauses_then_confirms(harness):
     assert payload["version"] == 1
     assert payload["row_count"] == 3
     assert session.current_version == 1
+
+
+async def test_confirm_resumes_the_paused_plan(harness):
+    """After the user confirms a destructive step, the agent loop continues:
+    the model receives the function response and finishes its multi-step plan."""
+    import asyncio
+
+    make, session, profile, bus = harness
+    orch = make(
+        [
+            LLMTurn(tool_calls=[ToolCall("drop_null_rows", {"column": "qiymet"})]),
+            LLMTurn(text="Silindi. İndi növbəti addım tamamlandı."),
+        ]
+    )
+    events = await collect_events(bus, session.id, orch.run_turn(session, profile, "təmizlə"))
+    confirmation = next(e for e in events if e.type == "confirmation_required")
+
+    queue = bus.subscribe(session.id)
+    await orch.confirm_action(session, confirmation.payload["action_id"])
+    # the continuation runs as a background task — give it a beat
+    for _ in range(50):
+        await asyncio.sleep(0.01)
+        task = orch._running.get(session.id)
+        if task is None or task.done():
+            break
+    resumed = []
+    while not queue.empty():
+        _, event = queue.get_nowait()
+        resumed.append(event)
+    bus.unsubscribe(session.id, queue)
+
+    types = [e.type for e in resumed]
+    assert "turn_started" in types  # a fresh turn continued the plan
+    assert "message_saved" in types  # and produced a final assistant answer
+    # the model got the applied-confirmation as a function response
+    fake = orch._llm
+    last_contents = fake.calls[-1]["contents"]
+    assert any(
+        getattr(p, "function_response", None) is not None
+        for c in last_contents
+        for p in (c.parts or [])
+    )
 
 
 async def test_cancel_discards_action(harness):

@@ -19,7 +19,7 @@ interface SessionState {
   init: (language: Language) => Promise<void>;
   uploadFile: (file: File) => Promise<void>;
   chooseSheet: (name: string) => Promise<void>;
-  send: (text: string) => Promise<void>;
+  send: (text: string, mode?: "fast" | "deep") => Promise<void>;
   stopTurn: () => Promise<void>;
   confirm: (actionId: string) => Promise<void>;
   cancel: (actionId: string) => Promise<void>;
@@ -37,7 +37,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
   function openStream(sessionId: string): void {
     get().stream?.close();
     const stream = new ChatStream(sessionId, {
-      onTurnStarted: (turnId) => chat().ensureAssistant(turnId),
+      onTurnStarted: (turnId) => {
+        chat().setBusy(true); // covers turns resumed after a confirmation
+        chat().ensureAssistant(turnId);
+      },
       onToken: (turnId, text) => chat().appendToken(turnId, text),
       onToolStatus: (turnId, tool) => chat().setToolStatus(turnId, tool),
       onCode: (turnId, code, output) => chat().attachCode(turnId, code, output),
@@ -135,13 +138,13 @@ export const useSessionStore = create<SessionState>((set, get) => {
       }
     },
 
-    send: async (text) => {
+    send: async (text, mode) => {
       const session = get().session;
       const trimmed = text.trim();
       if (!session || !trimmed || chat().busy) return;
       chat().addUser(trimmed);
       try {
-        await api.sendMessage(session.id, trimmed, useUiStore.getState().chatMode);
+        await api.sendMessage(session.id, trimmed, mode ?? useUiStore.getState().chatMode);
       } catch (e) {
         if (e instanceof RequestError) chat().addError(e.key, e.params);
         else chat().addError("error.network", {});

@@ -223,10 +223,11 @@ class RollingStats(AnalysisTool):
 class LinearRegression(AnalysisTool):
     name = "linear_regression"
     description = (
-        "Fit an ordinary-least-squares linear regression: one or more numeric predictor "
-        "columns against one numeric target column. Returns coefficients, intercept, R-squared "
-        "and per-coefficient p-values. Use for 'what drives X' / 'relationship between X and Y' "
-        "quantitative questions."
+        "Fit AND evaluate an ordinary-least-squares linear regression: one or more numeric "
+        "predictor columns against one numeric target column. Does a random train/test split "
+        "(default 20% test when the data is big enough) and returns coefficients, intercept, "
+        "p-values, train/test R-squared and RMSE. Use for 'what drives X', 'build/test a "
+        "regression model', 'predict X from Y' requests."
     )
 
     def schema(self) -> dict[str, Any]:
@@ -238,6 +239,11 @@ class LinearRegression(AnalysisTool):
                     "type": "array",
                     "items": {"type": "string"},
                     "description": "One or more numeric predictor columns",
+                },
+                "test_size": {
+                    "type": "number",
+                    "description": "Held-out test fraction (0-0.5). Default 0.2 when >=50 rows, "
+                    "0 (no split) otherwise.",
                 },
             },
             "required": ["target", "predictors"],
@@ -258,23 +264,58 @@ class LinearRegression(AnalysisTool):
             raise ToolArgError("'target' cannot also be a predictor.")
 
         clean = df.select([target, *predictors]).drop_nulls()
-        n, k = clean.height, len(predictors)
-        if n < k + 2:
-            raise ToolArgError(f"Only {n} complete rows for {k} predictor(s) — not enough to fit.")
+        n_total, k = clean.height, len(predictors)
+        if n_total < k + 2:
+            raise ToolArgError(
+                f"Only {n_total} complete rows for {k} predictor(s) — not enough to fit."
+            )
 
-        y = clean.get_column(target).to_numpy().astype(float)
-        X = np.column_stack([np.ones(n), *(clean.get_column(p).to_numpy().astype(float) for p in predictors)])
+        raw_test = args.get("test_size")
+        if raw_test is None:
+            test_size = 0.2 if n_total >= 50 else 0.0
+        else:
+            try:
+                test_size = float(raw_test)
+            except (TypeError, ValueError):
+                raise ToolArgError("'test_size' must be a number between 0 and 0.5.") from None
+            if not 0 <= test_size <= 0.5:
+                raise ToolArgError("'test_size' must be between 0 and 0.5.")
+
+        y_all = clean.get_column(target).to_numpy().astype(float)
+        X_all = np.column_stack(
+            [np.ones(n_total), *(clean.get_column(p).to_numpy().astype(float) for p in predictors)]
+        )
+        n_test = int(n_total * test_size)
+        if n_test > 0 and n_total - n_test >= k + 2:
+            rng = np.random.default_rng(42)  # deterministic split: reproducible answers
+            idx = rng.permutation(n_total)
+            test_idx, train_idx = idx[:n_test], idx[n_test:]
+            X, y = X_all[train_idx], y_all[train_idx]
+            X_test, y_test = X_all[test_idx], y_all[test_idx]
+        else:
+            n_test = 0
+            X, y = X_all, y_all
+            X_test = y_test = None
+        n = len(y)
+
         try:
-            coefs, residuals_ss, rank, _ = np.linalg.lstsq(X, y, rcond=None)
+            coefs, _residuals_ss, rank, _ = np.linalg.lstsq(X, y, rcond=None)
         except np.linalg.LinAlgError as e:
             raise ToolArgError(f"Regression failed: {e}") from e
         if rank < X.shape[1]:
             raise ToolArgError("Predictors are collinear (perfectly correlated) — drop one.")
 
+        def _metrics(Xm, ym) -> tuple[float, float]:
+            pred = Xm @ coefs
+            ss_res = float(np.sum((ym - pred) ** 2))
+            ss_tot = float(np.sum((ym - ym.mean()) ** 2))
+            r2 = 1 - ss_res / ss_tot if ss_tot > 0 else 0.0
+            rmse = float(np.sqrt(ss_res / len(ym)))
+            return r2, rmse
+
+        r_squared, rmse_train = _metrics(X, y)
         y_hat = X @ coefs
         ss_res = float(np.sum((y - y_hat) ** 2))
-        ss_tot = float(np.sum((y - y.mean()) ** 2))
-        r_squared = 1 - ss_res / ss_tot if ss_tot > 0 else 0.0
 
         dof = n - X.shape[1]
         p_values: list[float | None] = [None] * X.shape[1]
@@ -288,21 +329,26 @@ class LinearRegression(AnalysisTool):
             except np.linalg.LinAlgError:
                 pass
 
-        return AnalysisResult(
-            data={
-                "n_rows": n,
-                "r_squared": round(r_squared, 4),
-                "intercept": round(float(coefs[0]), 6),
-                "coefficients": [
-                    {
-                        "predictor": p,
-                        "coef": round(float(coefs[i + 1]), 6),
-                        "p_value": round(p_values[i + 1], 4) if p_values[i + 1] is not None else None,
-                    }
-                    for i, p in enumerate(predictors)
-                ],
-            }
-        )
+        data: dict[str, Any] = {
+            "n_rows_train": n,
+            "r_squared_train": round(r_squared, 4),
+            "rmse_train": round(rmse_train, 4),
+            "intercept": round(float(coefs[0]), 6),
+            "coefficients": [
+                {
+                    "predictor": p,
+                    "coef": round(float(coefs[i + 1]), 6),
+                    "p_value": round(p_values[i + 1], 4) if p_values[i + 1] is not None else None,
+                }
+                for i, p in enumerate(predictors)
+            ],
+        }
+        if X_test is not None:
+            r2_test, rmse_test = _metrics(X_test, y_test)
+            data["n_rows_test"] = n_test
+            data["r_squared_test"] = round(r2_test, 4)
+            data["rmse_test"] = round(rmse_test, 4)
+        return AnalysisResult(data=data)
 
 
 _TEST_KINDS = {"ttest", "chi_square", "anova"}

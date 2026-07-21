@@ -180,5 +180,20 @@
     "remove_outliers": "Kənar dəyərlər silinir",
     "dedupe_similar_rows": "Oxşar sətirlər silinir",
     "generate_sample_dataset": "Dataset yaradılır"
+  },
+  "recipes": {
+    "title": "Hazır ssenarilər",
+    "prep_ml": "ML üçün hazırla",
+    "regression": "Reqressiya hesabatı",
+    "forecast": "Proqnoz",
+    "audit": "Keyfiyyət auditi",
+    "prep_ml_hint": "Tam təmizləmə: lazımsız sütunlar, boş dəyərlər, tiplər — addım-addım.",
+    "regression_hint": "Train/test qiymətləndirməli xətti reqressiya qur və izah et.",
+    "forecast_hint": "Tarix sütunu üzrə aqreqasiya edib gələcəyi proqnozlaşdır.",
+    "audit_hint": "Boş dəyərlər, təkrarlar, kənar dəyərlər, tip xətaları — hesabat + tövsiyələr.",
+    "prep_ml_prompt": "Bu dataseti maşın öyrənməsi üçün hazırla və bütün addımları özün ardıcıl icra et: 1) modelləşdirmə üçün faydasız sütunları sil (ID-lər, >40% boş, sabit dəyərli), 2) qalan boş dəyərləri məntiqli doldur (rəqəmsal üçün median, kateqorik üçün moda), 3) səhv tipli sütunları düzəlt. Dəyişiklikləri alətlərinlə addım-addım tətbiq et, sonda yekun datasetin görünüşünü və hansı sütunların feature kimi hazır olduğunu xülasə et.",
+    "regression_prompt": "Bu datasetdə xətti reqressiya modeli qur: ən təbii rəqəmsal hədəf sütunu seç (hansını və niyə seçdiyini de), məntiqli rəqəmsal prediktorlar götür, train/test bölgüsü ilə fit et və train/test R² və RMSE, həmçinin hansı prediktorların əhəmiyyətli olduğunu (p-value) bildir. Nəticəni sadə dillə izah et, faydalıdırsa qrafik göstər.",
+    "forecast_prompt": "Bu datasetdən proqnoz hazırla: tarix sütununu və əsas rəqəmsal göstəricini tap, uyğun qranulyarlıqda aqreqasiya et, backtest edilmiş modellə növbəti dövrləri proqnozlaşdır və gözlənilən dəyərləri xəta göstəricisi (MAPE) ilə bildir. Proqnoz qrafikini göstər.",
+    "audit_prompt": "Bu datasetdə tam data keyfiyyəti auditi apar: hər sütunda boş dəyərlər, təkrar sətirlər, əsas rəqəmsal sütunlarda kənar dəyərlər, səhv tipli və qarışıq formatlı sütunlar. Tapılan konkret problemləri rəqəmlərlə hesabat et və tövsiyə etdiyin düzəlişləri sadala — amma hələ heç nəyi DƏYİŞMƏ."
   }
 }

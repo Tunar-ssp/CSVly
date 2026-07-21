@@ -58,6 +58,7 @@ interface ChatState {
   finishTurn: (turnId: string) => void;
   setSuggestions: (items: string[]) => void;
   setSuggestionsState: (state: "idle" | "loading" | "ready" | "error") => void;
+  setBusy: (busy: boolean) => void;
   reset: () => void;
 }
 
@@ -248,6 +249,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     })),
 
   setSuggestions: (items) => set({ suggestions: items, suggestionsState: "ready" }),
+  setBusy: (busy) => set({ busy }),
   setSuggestionsState: (state) => set({ suggestionsState: state }),
   reset: () => set({ items: [], busy: false, suggestions: [], suggestionsState: "idle" }),
 }));

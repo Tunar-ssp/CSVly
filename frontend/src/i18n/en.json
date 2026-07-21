@@ -180,5 +180,20 @@
     "remove_outliers": "Removing outliers",
     "dedupe_similar_rows": "Deduplicating rows",
     "generate_sample_dataset": "Generating dataset"
+  },
+  "recipes": {
+    "title": "Workflows",
+    "prep_ml": "Prepare for ML",
+    "regression": "Regression report",
+    "forecast": "Forecast",
+    "audit": "Quality audit",
+    "prep_ml_hint": "Full cleaning pipeline: drop useless columns, fill nulls, fix types — step by step.",
+    "regression_hint": "Build a linear regression with train/test evaluation and interpret it.",
+    "forecast_hint": "Aggregate over the date column and project forward with backtest error.",
+    "audit_hint": "Nulls, duplicates, outliers, mixed types — report with suggested fixes.",
+    "prep_ml_prompt": "Prepare this dataset for machine learning, executing every step yourself in sequence: 1) drop columns that are useless for modelling (IDs, >40% missing, constant), 2) fill remaining missing values sensibly (median for numeric, mode for categorical), 3) fix wrongly-typed columns. Apply the changes with your tools step by step, then summarise what the final dataset looks like and which columns are ready as features.",
+    "regression_prompt": "Build a linear regression model on this dataset: choose the most natural numeric target column (tell me which and why), pick sensible numeric predictors, fit with a train/test split, and report train/test R² and RMSE plus which predictors matter (p-values). Interpret the result in plain language and show a chart if useful.",
+    "forecast_prompt": "Make a forecast from this dataset: find the date column and the key numeric measure, aggregate to a sensible granularity, project the next periods with a backtested model, and report the expected values with the error metric (MAPE). Show the forecast chart.",
+    "audit_prompt": "Run a full data-quality audit on this dataset: missing values per column, duplicate rows, outliers in key numeric columns, wrongly-typed or mixed-format columns. Report the concrete problems found with numbers, and list the fixes you recommend — but do NOT change anything yet."
   }
 }

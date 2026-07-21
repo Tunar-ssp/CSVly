@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { Recipes } from "../chat/Recipes";
 import { useChatStore } from "../../state/chatStore";
 import { useSessionStore } from "../../state/sessionStore";
 
@@ -21,6 +22,7 @@ export function SuggestionChips() {
             {q}
           </button>
         ))}
+        <Recipes compact />
       </div>
     </div>
   );

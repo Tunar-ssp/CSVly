@@ -40,10 +40,12 @@ log = logging.getLogger(__name__)
 
 class ProfileSaver(Protocol):
     """Implemented by ProfileService; lets the orchestrator persist file
-    metadata for a generated dataset without importing app.dependencies
-    (which imports AgentOrchestrator, and would create a cycle)."""
+    metadata for a generated dataset and re-profile after a mutation without
+    importing app.dependencies (which imports AgentOrchestrator — cycle)."""
 
     def save_meta(self, session_id: str, meta: FileMeta) -> None: ...
+
+    def get(self, session: Session) -> DataProfile: ...
 
 
 class AgentOrchestrator:
@@ -125,7 +127,6 @@ class AgentOrchestrator:
             self._running.pop(session.id, None)
 
     async def _agent_loop(self, session, profile, user_text, turn_id, emit, mode="fast") -> None:
-        llm = self._llm_deep if (mode == "deep" and self._llm_deep is not None) else self._llm
         if profile is None:
             system = build_no_data_system_prompt(session.language.value)
             declarations: list[dict[str, Any]] = [GENERATE_DATASET_DECLARATION]
@@ -140,11 +141,41 @@ class AgentOrchestrator:
         contents = self._build_history(session)
         contents.append(gt.Content(role="user", parts=[gt.Part(text=user_text)]))
 
-        executed_code: list[str] = []
-        charts: list[dict[str, Any]] = []
-        code_failures = 0
+        await self._run_iterations(
+            session,
+            turn_id,
+            emit,
+            mode,
+            system=system,
+            declarations=declarations,
+            contents=contents,
+            executed_code=[],
+            charts=[],
+            code_failures=0,
+            iterations_left=self._max_iterations,
+        )
 
-        for _iteration in range(self._max_iterations):
+    async def _run_iterations(
+        self,
+        session,
+        turn_id,
+        emit,
+        mode,
+        *,
+        system: str,
+        declarations: list[dict[str, Any]],
+        contents: list[gt.Content],
+        executed_code: list[str],
+        charts: list[dict[str, Any]],
+        code_failures: int,
+        iterations_left: int,
+    ) -> None:
+        """The ReAct cycle proper. Entered fresh by _agent_loop, and re-entered
+        by _spawn_resume after a destructive mutation is confirmed/declined."""
+        llm = self._llm_deep if (mode == "deep" and self._llm_deep is not None) else self._llm
+
+        while iterations_left > 0:
+            iterations_left -= 1
             turn: LLMTurn | None = None
             async for item in llm.generate_with_tools_stream(system, contents, declarations):
                 if isinstance(item, LLMTurn):
@@ -169,7 +200,20 @@ class AgentOrchestrator:
                 outcome = await self._dispatch(
                     session, call, emit, executed_code, charts, code_failures
                 )
-                if outcome is None:  # paused for user confirmation
+                if isinstance(outcome, PendingAction):
+                    # paused for user confirmation — stash the loop state so
+                    # confirm/cancel can continue this plan where it stopped
+                    outcome.resume = {
+                        "system": system,
+                        "declarations": declarations,
+                        "contents": contents,
+                        "responses_so_far": responses,
+                        "executed_code": executed_code,
+                        "charts": charts,
+                        "code_failures": code_failures,
+                        "iterations_left": max(iterations_left, 1),
+                        "mode": mode,
+                    }
                     return
                 response_payload, failed = outcome
                 if failed and self._registry.is_run_code(call.name):
@@ -194,9 +238,9 @@ class AgentOrchestrator:
 
     async def _dispatch(
         self, session, call: ToolCall, emit, executed_code, charts, code_failures
-    ) -> tuple[dict, bool] | None:
-        """Run one tool call. Returns (function_response, failed) or None when
-        the turn pauses for a user confirmation."""
+    ) -> tuple[dict, bool] | PendingAction:
+        """Run one tool call. Returns (function_response, failed), or the
+        PendingAction when the turn pauses for a user confirmation."""
         name, args = call.name, call.args or {}
         emit("tool_status", {"tool": name, "args": _safe_args(args)})
 
@@ -341,7 +385,9 @@ class AgentOrchestrator:
             "stdout": result.stdout[-2000:] if result.stdout else "",
         }, False
 
-    async def _handle_mutation(self, session, name, args, emit) -> tuple[dict, bool] | None:
+    async def _handle_mutation(
+        self, session, name, args, emit
+    ) -> tuple[dict, bool] | PendingAction:
         tool = self._registry.get_mutation(name)
         try:
             df = self._vm.load_version(session)
@@ -377,10 +423,17 @@ class AgentOrchestrator:
                     session_id=session.id,
                     role=MessageRole.ASSISTANT,
                     content="",
-                    meta={"confirmation": {"action_id": action.id, "tool": name, **preview.to_payload()}},
+                    meta={
+                        "confirmation": {
+                            "action_id": action.id,
+                            "tool": name,
+                            "new_version": session.current_version + 1,
+                            **preview.to_payload(),
+                        }
+                    },
                 )
             )
-            return None  # pause the turn; confirm_action continues the story
+            return action  # pause the turn; confirm/cancel resumes the plan
 
         # non-destructive: apply immediately
         try:
@@ -412,7 +465,8 @@ class AgentOrchestrator:
     # ---------------------------------------------------------- confirm path
 
     async def confirm_action(self, session: Session, action_id: str) -> dict[str, Any]:
-        """User pressed 'Yes' on a destructive mutation."""
+        """User pressed 'Yes' on a destructive mutation. Applies it, then
+        resumes the paused agent plan (if any) in a background turn."""
         action = self._confirmations.consume(session.id, action_id, session.current_version)
         tool = self._registry.get_mutation(action.tool)
         event, df = await self._vm.apply_mutation(
@@ -436,10 +490,97 @@ class AgentOrchestrator:
                 meta={"version_created": payload},
             )
         )
+        self._spawn_resume(
+            session,
+            action,
+            {
+                "applied": True,
+                "new_version": event.version,
+                "rows": df.height,
+                "columns": df.columns,
+            },
+        )
         return payload
 
     def cancel_action(self, session: Session, action_id: str) -> bool:
-        return self._confirmations.cancel(session.id, action_id)
+        """User pressed 'No'. The paused plan resumes with a declined response
+        so the model can adapt instead of silently dying."""
+        action = self._confirmations.cancel(session.id, action_id)
+        if action is None:
+            return False
+        self._spawn_resume(
+            session,
+            action,
+            {
+                "cancelled": True,
+                "note": "The user DECLINED this change. Do not retry it. Continue the rest "
+                "of the task without this step, or briefly explain the alternatives.",
+            },
+        )
+        return True
+
+    def _spawn_resume(self, session: Session, action: PendingAction, response: dict) -> None:
+        """Continue a paused agent plan as a fresh background turn."""
+        state = action.resume
+        if not state:
+            return
+        if (task := self._running.get(session.id)) is not None and not task.done():
+            return  # a newer turn is already running; don't fight it
+        turn_id = new_id()
+        emit = lambda type_, payload=None: self._bus.publish(  # noqa: E731
+            session.id, AgentEvent(type=type_, turn_id=turn_id, payload=payload or {})
+        )
+
+        contents: list[gt.Content] = state["contents"]
+        parts = [
+            *state["responses_so_far"],
+            gt.Part.from_function_response(name=action.tool, response=response),
+        ]
+        contents.append(gt.Content(role="user", parts=parts))
+
+        # the data (and therefore profile + lineage) changed — rebuild the prompt
+        system = state["system"]
+        try:
+            profile = self._profiles.get(session)
+            system = build_system_prompt(
+                profile,
+                session.language.value,
+                session.current_version,
+                lineage=self._version_lineage(session),
+            )
+        except Exception:  # profiling hiccup: stale prompt is still workable
+            log.exception("resume: could not rebuild system prompt")
+
+        async def go() -> None:
+            emit("turn_started")
+            try:
+                await self._run_iterations(
+                    session,
+                    turn_id,
+                    emit,
+                    state["mode"],
+                    system=system,
+                    declarations=state["declarations"],
+                    contents=contents,
+                    executed_code=state["executed_code"],
+                    charts=state["charts"],
+                    code_failures=state["code_failures"],
+                    iterations_left=state["iterations_left"],
+                )
+            except asyncio.CancelledError:
+                log.info("resumed turn stopped by user: session=%s", session.id)
+            except AppError as e:
+                log.warning("resumed turn failed: %s %s", e.message_key, e.params)
+                emit("error", e.to_payload()["error"])
+            except Exception:
+                log.exception("unexpected resumed-turn failure")
+                emit("error", {"key": "error.internal", "params": {}})
+            finally:
+                emit("done")
+                self._running.pop(session.id, None)
+
+        task = asyncio.get_running_loop().create_task(go())
+        self._running[session.id] = task
 
     # ------------------------------------------------------------------ misc
 

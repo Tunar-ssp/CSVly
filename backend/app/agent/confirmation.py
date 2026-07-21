@@ -26,6 +26,9 @@ class PendingAction:
     base_version: int  # version the preview was computed against
     id: str = field(default_factory=new_id)
     created_at: float = field(default_factory=time.monotonic)
+    # paused agent-turn state (contents, declarations, ...) so the loop can
+    # continue after the user confirms or declines; in-memory only
+    resume: dict[str, Any] | None = None
 
     @property
     def expired(self) -> bool:
@@ -52,12 +55,14 @@ class ConfirmationStore:
             )
         return action
 
-    def cancel(self, session_id: str, action_id: str) -> bool:
+    def cancel(self, session_id: str, action_id: str) -> PendingAction | None:
+        """Remove and return the action (None if missing/foreign), so the
+        caller can resume the paused agent turn with a 'declined' response."""
         action = self._actions.get(action_id)
         if action is None or action.session_id != session_id:
-            return False
+            return None
         del self._actions[action_id]
-        return True
+        return action
 
     def cancel_all(self, session_id: str) -> int:
         stale = [aid for aid, a in self._actions.items() if a.session_id == session_id]

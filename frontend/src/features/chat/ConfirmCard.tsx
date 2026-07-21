@@ -19,7 +19,8 @@ export function ConfirmCard({ payload, state }: Props) {
     ...paramsToStrings(payload.summary_params),
     rows_removed: String(payload.rows_before - payload.rows_after),
     pct: String(payload.summary_params?.pct ?? ""),
-    new_version: String(payload.new_version),
+    // history rows saved before new_version existed would otherwise show "vundefined"
+    new_version: payload.new_version != null ? String(payload.new_version) : "?",
     n: String(payload.summary_params?.count ?? payload.cols_before - payload.cols_after),
   };
 

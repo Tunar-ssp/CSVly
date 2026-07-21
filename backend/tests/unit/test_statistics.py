@@ -84,9 +84,21 @@ class TestLinearRegression:
         y = [3.0 + 2.0 * xi for xi in x]
         df = pl.DataFrame({"x": x, "y": y})
         result = LinearRegression().run(df, {"target": "y", "predictors": ["x"]})
-        assert result.data["r_squared"] == pytest.approx(1.0, abs=1e-6)
+        assert result.data["r_squared_train"] == pytest.approx(1.0, abs=1e-6)
         assert result.data["coefficients"][0]["coef"] == pytest.approx(2.0, abs=1e-6)
         assert result.data["intercept"] == pytest.approx(3.0, abs=1e-6)
+
+    def test_train_test_split_reports_holdout_metrics(self):
+        x = [float(i) for i in range(100)]
+        y = [3.0 + 2.0 * xi for xi in x]
+        df = pl.DataFrame({"x": x, "y": y})
+        result = LinearRegression().run(
+            df, {"target": "y", "predictors": ["x"], "test_size": 0.25}
+        )
+        assert result.data["n_rows_test"] == 25
+        assert result.data["n_rows_train"] == 75
+        assert result.data["r_squared_test"] == pytest.approx(1.0, abs=1e-6)
+        assert result.data["rmse_test"] == pytest.approx(0.0, abs=1e-6)
 
     def test_target_as_predictor_rejected(self):
         df = pl.DataFrame({"x": [1.0, 2.0, 3.0]})
