@@ -26,6 +26,15 @@ export function formatDateShort(iso: string, lang: string): string {
   });
 }
 
+export function formatTime(ms: number, lang: string): string {
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString(lang === "az" ? "az-Latn-AZ" : "en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** Interpolate backend {key, params} pairs through i18next-style params. */
 export function paramsToStrings(params: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};

@@ -1,3 +1,4 @@
+import { Download, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { api } from "../../api/client";
@@ -29,7 +30,7 @@ export function VersionDivider({ payload }: { payload: VersionCreatedPayload }) 
           href={api.exportCsvUrl(session.id, payload.version)}
           download
         >
-          ↓ {t("events.download_clean")}
+          <Download size={13} /> {t("events.download_clean")}
         </a>
       )}
       {session && payload.kind !== "revert" && session.current_version !== payload.parent_version && (
@@ -38,7 +39,7 @@ export function VersionDivider({ payload }: { payload: VersionCreatedPayload }) 
           onClick={() => void revertTo(payload.parent_version)}
           title={t("events.revert_hint", { target: payload.parent_version })}
         >
-          ⟲ {t("profile.revert")}
+          <Undo2 size={13} /> {t("profile.revert")}
         </button>
       )}
       <div className="version-divider__line" />

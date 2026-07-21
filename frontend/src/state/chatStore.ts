@@ -20,10 +20,17 @@ export type ChatItem =
       chart: ChartSpec | null;
       streaming: boolean;
       toolStatus: string | null;
+      createdAt: number;
     }
   | { kind: "confirmation"; id: string; payload: ConfirmationPayload; state: "pending" | "applying" | "resolved" }
   | { kind: "version"; id: string; payload: VersionCreatedPayload }
-  | { kind: "error"; id: string; key: string; params: Record<string, unknown> };
+  | {
+      kind: "error";
+      id: string;
+      key: string;
+      params: Record<string, unknown>;
+      retryText: string | null;
+    };
 
 interface ChatState {
   items: ChatItem[];
@@ -85,6 +92,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
               chart: message.chart,
               streaming: false,
               toolStatus: null,
+              createdAt: Date.parse(message.created_at) || Date.now(),
             },
           ];
         }
@@ -110,6 +118,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             chart: null,
             streaming: true,
             toolStatus: null,
+            createdAt: Date.now(),
           },
         ],
       }));
@@ -186,7 +195,22 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set((s) => ({ items: [...s.items, { kind: "version", id: localId(), payload }] })),
 
   addError: (key, params) =>
-    set((s) => ({ items: [...s.items, { kind: "error", id: localId(), key, params }], busy: false })),
+    set((s) => {
+      const lastUser = [...s.items].reverse().find((i) => i.kind === "user");
+      return {
+        items: [
+          ...s.items,
+          {
+            kind: "error",
+            id: localId(),
+            key,
+            params,
+            retryText: lastUser?.kind === "user" ? lastUser.text : null,
+          },
+        ],
+        busy: false,
+      };
+    }),
 
   finishTurn: (turnId) =>
     set((s) => ({

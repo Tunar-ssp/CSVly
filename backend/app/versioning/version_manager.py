@@ -137,11 +137,28 @@ class VersionManager:
             return event, new_df
 
     async def revert(self, session: Session, target_version: int) -> tuple[DataEvent, pl.DataFrame]:
-        """Create a new version whose data equals `target_version`'s."""
+        """Create a new version whose data equals `target_version`'s.
+
+        Idempotent: reverting to the version already active, or repeating the
+        exact same revert the session is already sitting on, is a no-op —
+        it returns the existing event instead of minting a new one. This is
+        what stops the version list from ballooning when a revert link in
+        the chat/sidebar gets clicked more than once."""
         async with self._acquire(session.id):
             events = self._events.list(session.id)
             if target_version != 0 and not any(e.version == target_version for e in events):
                 raise VersionNotFoundError(params={"version": target_version})
+            if target_version == session.current_version:
+                current_event = next(e for e in events if e.version == session.current_version)
+                return current_event, self.load_version(session, target_version)
+            last = events[-1] if events else None
+            if (
+                last is not None
+                and last.version == session.current_version
+                and last.kind == EventKind.REVERT
+                and last.target_version == target_version
+            ):
+                return last, self.load_version(session, target_version)
             df = self.load_version(session, target_version)
             event = self._commit(
                 session,

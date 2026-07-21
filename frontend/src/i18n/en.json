@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "DataSöhbət",
+    "title": "CSVly",
     "subtitle": "AI data analysis assistant"
   },
   "upload": {
@@ -48,10 +48,17 @@
     "show_code": "show code",
     "hide_code": "hide code",
     "copy_code": "copy",
+    "copy_message": "copy",
+    "regenerate": "regenerate",
     "copied": "copied",
     "code_output": "output",
+    "empty_title_data": "Start chatting with your data",
+    "empty_hint_data": "Ask a question, clean it up, transform it, chart it, or ask for a forecast — check the columns on the left or just type below.",
+    "empty_title_nodata": "You don't need a file to start",
+    "empty_hint_nodata": "Ask a general question, or drop a CSV/Excel file above to unlock full analysis.",
     "download_chart": "download chart",
-    "send": "Send"
+    "send": "Send",
+    "stop": "Stop generating"
   },
   "confirm": {
     "title_rows": "{{rows_removed}} rows will be deleted ({{pct}}% of total). Version v{{new_version}} will be created. Confirm?",
@@ -77,6 +84,7 @@
     "event.replace_values": "{{column}}: replaced \"{{find}}\" → \"{{replace}}\" ({{changed}} cells)",
     "event.normalize_text": "{{column}}: cleaned text ({{operations}}, {{changed}} cells)",
     "event.remove_outliers": "{{column}}: removed {{rows_removed}} outlier rows ({{method}})",
+    "event.dedupe_similar_rows": "{{column}}: removed {{rows_removed}} near-duplicate rows (similarity >= {{threshold}})",
     "event.reverted": "Reverted to v{{target}}",
     "revert_hint": "Return the data to v{{target}}",
     "version_created": "v{{version}} created · {{rows}} rows",
@@ -105,12 +113,24 @@
     "error.sandbox": "Code execution failed.",
     "error.sandbox_timeout": "Code execution took too long and was stopped.",
     "error.sandbox_unavailable": "The code execution environment is unavailable.",
-    "error.agent_loop_limit": "The analysis got too complex — simplify the question and try again."
+    "error.agent_loop_limit": "The analysis got too complex — simplify the question and try again.",
+    "retry": "try again"
+  },
+  "sidebar": {
+    "preview": "Data preview",
+    "preview_note": "showing first {{n}} of {{total}} rows",
+    "versions": "Versions",
+    "restore_hint": "Restore version v{{target}}"
   },
   "common": {
+    "toggle_sidebar": "Toggle sidebar",
     "new_session": "New session",
     "language": "Language",
+    "theme": "Theme",
     "theme_light": "Light",
-    "theme_dark": "Dark"
+    "theme_dark": "Dark",
+    "session_history": "Session history",
+    "no_sessions": "No past sessions yet",
+    "untitled": "Untitled"
   }
 }

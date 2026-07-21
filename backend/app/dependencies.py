@@ -152,6 +152,7 @@ def build_services(settings: Settings) -> AppServices:
             services.confirmations,
             services.bus,
             services.sandbox,
+            services.profiles,
             max_iterations=settings.agent_max_iterations,
             history_turns=settings.agent_history_turns,
             code_repair_attempts=settings.agent_code_repair_attempts,

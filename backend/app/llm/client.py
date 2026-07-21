@@ -20,7 +20,7 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as gt
 
-from app.errors import LLMBlockedError, LLMParseError
+from app.errors import LLMBlockedError, LLMError, LLMParseError
 from app.llm.key_pool import AuthError, KeyPool, RateLimitedError, ServerError
 from app.llm.parsing import extract_json
 
@@ -54,6 +54,10 @@ def _translate_error(e: Exception) -> Exception:
             return AuthError(message)
         if code >= 500 or code == 0:
             return ServerError(message)
+        # remaining 4xx (bad request, malformed content, ...) — surface as a typed
+        # LLM error so the user sees a translated message, never error.internal
+        log.warning("gemini %s error: %s", code, message[:500])
+        return LLMError(params={"status": code})
     if isinstance(e, (asyncio.TimeoutError, TimeoutError, ConnectionError)):
         return ServerError(str(e))
     return e
@@ -127,6 +131,84 @@ class GeminiClient:
             if not task.done():
                 task.cancel()
 
+    # ---------- streamed function calling ----------
+
+    async def generate_with_tools_stream(
+        self,
+        system: str,
+        contents: list[gt.Content],
+        tool_declarations: list[dict[str, Any]],
+    ) -> AsyncIterator[str | LLMTurn]:
+        """Like generate_with_tools, but yields text deltas as they arrive and
+        finally yields the completed LLMTurn (accumulated text + tool_calls)
+        once the stream ends. Callers should treat the last yielded item
+        (an LLMTurn instance) as the result; everything before it is text."""
+        tools = None
+        if tool_declarations:
+            declarations = [gt.FunctionDeclaration(**d) for d in tool_declarations]
+            tools = [gt.Tool(function_declarations=declarations)]
+
+        queue: asyncio.Queue[str | LLMTurn | None] = asyncio.Queue()
+
+        async def run(api_key: str) -> None:
+            client = self._client(api_key)
+            try:
+                stream = await client.aio.models.generate_content_stream(
+                    model=self._model,
+                    contents=contents,
+                    config=self._config(system_instruction=system, tools=tools),
+                )
+                text = ""
+                tool_calls: list[ToolCall] = []
+                raw_parts: list[Any] = []
+                finish = ""
+                async for chunk in stream:
+                    candidates = getattr(chunk, "candidates", None) or []
+                    if not candidates:
+                        continue
+                    candidate = candidates[0]
+                    finish = str(getattr(candidate, "finish_reason", "") or finish)
+                    content = candidate.content
+                    for part in (content.parts or []) if content else []:
+                        if getattr(part, "function_call", None):
+                            fc = part.function_call
+                            tool_calls.append(ToolCall(name=fc.name or "", args=dict(fc.args or {})))
+                            raw_parts.append(part)
+                        elif getattr(part, "text", None):
+                            text += part.text
+                            raw_parts.append(part)
+                            await queue.put(part.text)
+                if "MALFORMED_FUNCTION_CALL" in finish:
+                    raise ServerError(f"malformed function call (finish_reason={finish})")
+                if not raw_parts and "STOP" not in finish:
+                    raise ServerError(f"empty model turn (finish_reason={finish or 'unknown'})")
+                await queue.put(LLMTurn(text=text, tool_calls=tool_calls, raw_parts=raw_parts))
+                await queue.put(None)
+            except Exception as e:
+                raise _translate_error(e) from e
+
+        task = asyncio.create_task(self._pool.execute(run))
+        try:
+            while True:
+                getter = asyncio.create_task(queue.get())
+                done, _ = await asyncio.wait(
+                    {getter, task}, return_when=asyncio.FIRST_COMPLETED, timeout=self._timeout
+                )
+                if getter in done:
+                    item = getter.result()
+                    if item is None:
+                        break
+                    yield item  # type: ignore[misc]
+                    continue
+                getter.cancel()
+                if task in done:
+                    task.result()  # raises translated pool error
+                    break
+                raise ServerError("stream timed out")
+        finally:
+            if not task.done():
+                task.cancel()
+
     # ---------- function calling ----------
 
     async def generate_with_tools(
@@ -135,8 +217,10 @@ class GeminiClient:
         contents: list[gt.Content],
         tool_declarations: list[dict[str, Any]],
     ) -> LLMTurn:
-        declarations = [gt.FunctionDeclaration(**d) for d in tool_declarations]
-        tools = [gt.Tool(function_declarations=declarations)]
+        tools = None
+        if tool_declarations:
+            declarations = [gt.FunctionDeclaration(**d) for d in tool_declarations]
+            tools = [gt.Tool(function_declarations=declarations)]
 
         async def run(api_key: str) -> LLMTurn:
             client = self._client(api_key)
@@ -160,8 +244,14 @@ class GeminiClient:
         if not candidates:
             feedback = getattr(response, "prompt_feedback", None)
             raise LLMBlockedError(params={"reason": str(getattr(feedback, "block_reason", "empty"))})
+        candidate = candidates[0]
+        finish = str(getattr(candidate, "finish_reason", "") or "")
+        # gemini-2.5+ occasionally emits a broken function call or an empty turn;
+        # both are transient — raise ServerError so the pool retries with jitter
+        if "MALFORMED_FUNCTION_CALL" in finish:
+            raise ServerError(f"malformed function call (finish_reason={finish})")
         turn = LLMTurn()
-        content = candidates[0].content
+        content = candidate.content
         for part in (content.parts or []) if content else []:
             if getattr(part, "function_call", None):
                 fc = part.function_call
@@ -169,6 +259,8 @@ class GeminiClient:
             elif getattr(part, "text", None):
                 turn.text += part.text
             turn.raw_parts.append(part)
+        if not turn.raw_parts and "STOP" not in finish:
+            raise ServerError(f"empty model turn (finish_reason={finish or 'unknown'})")
         return turn
 
     # ---------- structured JSON ----------

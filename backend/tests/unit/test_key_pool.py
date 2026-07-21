@@ -166,3 +166,47 @@ def test_translate_error_maps_400_invalid_key_to_auth():
         },
     )
     assert isinstance(_translate_error(e), AuthError)
+
+
+def test_translate_error_maps_other_4xx_to_llm_error():
+    from google.genai import errors as genai_errors
+
+    from app.errors import LLMError
+    from app.llm.client import _translate_error
+
+    e = genai_errors.ClientError(400, {"error": {"code": 400, "message": "Invalid content"}})
+    out = _translate_error(e)
+    assert isinstance(out, LLMError)
+    assert out.params["status"] == 400
+
+
+def test_parse_response_malformed_function_call_raises_server_error():
+    from types import SimpleNamespace
+
+    import pytest as _pytest
+
+    from app.llm.client import GeminiClient
+
+    client = GeminiClient.__new__(GeminiClient)  # no pool needed for parsing
+    response = SimpleNamespace(
+        candidates=[SimpleNamespace(content=None, finish_reason="MALFORMED_FUNCTION_CALL")],
+        prompt_feedback=None,
+    )
+    with _pytest.raises(ServerError):
+        client._parse_response(response)
+
+
+def test_parse_response_empty_non_stop_turn_raises_server_error():
+    from types import SimpleNamespace
+
+    import pytest as _pytest
+
+    from app.llm.client import GeminiClient
+
+    client = GeminiClient.__new__(GeminiClient)
+    response = SimpleNamespace(
+        candidates=[SimpleNamespace(content=SimpleNamespace(parts=[]), finish_reason="OTHER")],
+        prompt_feedback=None,
+    )
+    with _pytest.raises(ServerError):
+        client._parse_response(response)

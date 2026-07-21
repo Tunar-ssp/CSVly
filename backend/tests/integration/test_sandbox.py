@@ -20,7 +20,7 @@ def data_dir(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 async def pool(data_dir):
-    p = ExecutorPool("datasohbet-executor:latest", data_dir, exec_timeout_s=6.0)
+    p = ExecutorPool("datasohbet-executor:v2", data_dir, exec_timeout_s=6.0)
     await p.start()
     if not p.available:
         pytest.skip("Docker not available or image build failed")

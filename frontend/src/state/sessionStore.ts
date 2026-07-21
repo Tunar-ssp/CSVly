@@ -19,6 +19,7 @@ interface SessionState {
   uploadFile: (file: File) => Promise<void>;
   chooseSheet: (name: string) => Promise<void>;
   send: (text: string) => Promise<void>;
+  stopTurn: () => Promise<void>;
   confirm: (actionId: string) => Promise<void>;
   cancel: (actionId: string) => Promise<void>;
   revertTo: (version: number) => Promise<void>;
@@ -43,6 +44,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
       onVersionCreated: (payload) => {
         chat().addVersion(payload);
         void get().refresh();
+        void loadSuggestions(sessionId); // columns may have changed
       },
       onError: (key, params) => chat().addError(key, params),
       onDone: (turnId) => chat().finishTurn(turnId),
@@ -136,6 +138,16 @@ export const useSessionStore = create<SessionState>((set, get) => {
       } catch (e) {
         if (e instanceof RequestError) chat().addError(e.key, e.params);
         else chat().addError("error.network", {});
+      }
+    },
+
+    stopTurn: async () => {
+      const session = get().session;
+      if (!session) return;
+      try {
+        await api.stopTurn(session.id);
+      } catch {
+        /* best-effort */
       }
     },
 

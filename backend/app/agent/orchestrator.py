@@ -7,9 +7,10 @@ confirmation_required event; `confirm_action` finishes the job.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
-from typing import Any
+from typing import Any, Protocol
 
 from google.genai import types as gt
 
@@ -17,11 +18,17 @@ from app.agent.chart_spec import validate_chart
 from app.agent.confirmation import ConfirmationStore, PendingAction
 from app.agent.events import AgentEvent
 from app.agent.tools.base import ToolArgError
+from app.agent.tools.dataset_generation import (
+    GENERATE_DATASET_DECLARATION,
+    GENERATE_DATASET_TOOL_NAME,
+    DatasetSpecError,
+    generate_dataframe,
+)
 from app.agent.tools.registry import ToolRegistry
 from app.errors import AppError, SandboxTimeoutError, SandboxUnavailableError
-from app.ingestion.models import DataProfile
+from app.ingestion.models import DataProfile, FileMeta
 from app.llm.client import GeminiClient, LLMTurn, ToolCall
-from app.llm.prompts.system_agent import build_system_prompt
+from app.llm.prompts.system_agent import build_no_data_system_prompt, build_system_prompt
 from app.sandbox.manager import ExecutorPool
 from app.sessions.models import ChatMessage, MessageRole, Session, new_id
 from app.sessions.store import MessageStore
@@ -29,6 +36,14 @@ from app.streaming.bus import EventBus
 from app.versioning.version_manager import VersionManager
 
 log = logging.getLogger(__name__)
+
+
+class ProfileSaver(Protocol):
+    """Implemented by ProfileService; lets the orchestrator persist file
+    metadata for a generated dataset without importing app.dependencies
+    (which imports AgentOrchestrator, and would create a cycle)."""
+
+    def save_meta(self, session_id: str, meta: FileMeta) -> None: ...
 
 
 class AgentOrchestrator:
@@ -41,6 +56,7 @@ class AgentOrchestrator:
         confirmations: ConfirmationStore,
         bus: EventBus,
         sandbox: ExecutorPool | None,
+        profiles: ProfileSaver,
         *,
         max_iterations: int = 6,
         history_turns: int = 12,
@@ -53,13 +69,23 @@ class AgentOrchestrator:
         self._confirmations = confirmations
         self._bus = bus
         self._sandbox = sandbox
+        self._profiles = profiles
         self._max_iterations = max_iterations
         self._history_turns = history_turns
         self._repair_attempts = code_repair_attempts
+        self._running: dict[str, asyncio.Task] = {}
+
+    def stop_turn(self, session_id: str) -> bool:
+        """Cancel the turn currently running for a session, if any."""
+        task = self._running.get(session_id)
+        if task is not None and not task.done():
+            task.cancel()
+            return True
+        return False
 
     # ------------------------------------------------------------------ turn
 
-    async def run_turn(self, session: Session, profile: DataProfile, user_text: str) -> None:
+    async def run_turn(self, session: Session, profile: DataProfile | None, user_text: str) -> None:
         turn_id = new_id()
         emit = lambda type_, payload=None: self._bus.publish(  # noqa: E731
             session.id, AgentEvent(type=type_, turn_id=turn_id, payload=payload or {})
@@ -73,8 +99,13 @@ class AgentOrchestrator:
             ChatMessage(session_id=session.id, role=MessageRole.USER, content=user_text)
         )
 
+        task = asyncio.current_task()
+        if task is not None:
+            self._running[session.id] = task
         try:
             await self._agent_loop(session, profile, user_text, turn_id, emit)
+        except asyncio.CancelledError:
+            log.info("turn stopped by user: session=%s", session.id)
         except AppError as e:
             log.warning("turn failed: %s %s", e.message_key, e.params)
             emit("error", e.to_payload()["error"])
@@ -83,9 +114,20 @@ class AgentOrchestrator:
             emit("error", {"key": "error.internal", "params": {}})
         finally:
             emit("done")
+            self._running.pop(session.id, None)
 
     async def _agent_loop(self, session, profile, user_text, turn_id, emit) -> None:
-        system = build_system_prompt(profile, session.language.value, session.current_version)
+        if profile is None:
+            system = build_no_data_system_prompt(session.language.value)
+            declarations: list[dict[str, Any]] = [GENERATE_DATASET_DECLARATION]
+        else:
+            system = build_system_prompt(
+                profile,
+                session.language.value,
+                session.current_version,
+                lineage=self._version_lineage(session),
+            )
+            declarations = self._registry.declarations()
         contents = self._build_history(session)
         contents.append(gt.Content(role="user", parts=[gt.Part(text=user_text)]))
 
@@ -94,24 +136,27 @@ class AgentOrchestrator:
         code_failures = 0
 
         for _iteration in range(self._max_iterations):
-            turn: LLMTurn = await self._llm.generate_with_tools(
-                system, contents, self._registry.declarations()
-            )
+            turn: LLMTurn | None = None
+            async for item in self._llm.generate_with_tools_stream(system, contents, declarations):
+                if isinstance(item, LLMTurn):
+                    turn = item
+                else:
+                    emit("token", {"text": item})  # already streamed live, nothing to re-emit
+            assert turn is not None
 
             if not turn.tool_calls:
                 text = turn.text.strip() or "…"
-                emit("token", {"text": text})
+                if not turn.text.strip():
+                    emit("token", {"text": text})  # nothing streamed at all — send the fallback
                 self._save_assistant(session, text, executed_code, charts, emit, turn_id)
                 return
 
-            # record the model's move in history
-            contents.append(gt.Content(role="model", parts=turn.raw_parts))
+            # record the model's move in history (empty parts would 400 on resend)
+            if turn.raw_parts:
+                contents.append(gt.Content(role="model", parts=turn.raw_parts))
             responses: list[gt.Part] = []
 
             for call in turn.tool_calls:
-                if turn.text.strip():
-                    emit("token", {"text": turn.text.strip() + "\n"})
-                    turn.text = ""
                 outcome = await self._dispatch(
                     session, call, emit, executed_code, charts, code_failures
                 )
@@ -174,7 +219,77 @@ class AgentOrchestrator:
         if self._registry.is_mutation(name):
             return await self._handle_mutation(session, name, args, emit)
 
+        # ---- revert ----
+        if self._registry.is_revert(name):
+            return await self._handle_revert(session, args, emit)
+
+        # ---- generate a sample dataset (no-data mode only) ----
+        if name == GENERATE_DATASET_TOOL_NAME:
+            return await self._handle_generate_dataset(session, args, emit)
+
         return {"error": f"Unknown tool {name!r}."}, True
+
+    async def _handle_generate_dataset(self, session, args, emit) -> tuple[dict, bool]:
+        try:
+            df = generate_dataframe(args.get("columns") or [], args.get("row_count"))
+        except DatasetSpecError as e:
+            return {"error": str(e)}, True
+
+        filename = (args.get("filename") or "generated_data.csv").strip() or "generated_data.csv"
+        self._profiles.save_meta(
+            session.id, FileMeta(filename=filename, size_bytes=0, format="csv")
+        )
+        session.filename = filename
+        event = await self._vm.record_upload(session, df, {"filename": filename, "rows": df.height})
+
+        payload = _version_payload(event, df)
+        emit("version_created", payload)
+        self._messages.add(
+            ChatMessage(
+                session_id=session.id,
+                role=MessageRole.SYSTEM,
+                content="",
+                meta={"version_created": payload},
+            )
+        )
+        return {
+            "created": True,
+            "filename": filename,
+            "rows": df.height,
+            "columns": df.columns,
+        }, False
+
+    async def _handle_revert(self, session, args, emit) -> tuple[dict, bool]:
+        try:
+            target = int(args.get("target_version"))
+        except (TypeError, ValueError):
+            return {"error": "'target_version' must be an integer version number."}, True
+        if target == session.current_version:
+            return {
+                "error": f"The data is already at v{target}; no revert needed.",
+            }, True
+        before = session.current_version
+        try:
+            event, df = await self._vm.revert(session, target)
+        except AppError as e:
+            return {"error": f"Cannot revert: {e.message_key} {e.params}"}, True
+        if event.version != before:
+            payload = _version_payload(event, df)
+            emit("version_created", payload)
+            self._messages.add(
+                ChatMessage(
+                    session_id=session.id,
+                    role=MessageRole.SYSTEM,
+                    content="",
+                    meta={"version_created": payload},
+                )
+            )
+        return {
+            "reverted_to": target,
+            "new_version": event.version,
+            "rows": df.height,
+            "columns": df.columns,
+        }, False
 
     async def _run_code(self, session, args, emit, executed_code, charts) -> tuple[dict, bool]:
         code = (args.get("code") or "").strip()
@@ -318,6 +433,23 @@ class AgentOrchestrator:
         return self._confirmations.cancel(session.id, action_id)
 
     # ------------------------------------------------------------------ misc
+
+    def _version_lineage(self, session: Session) -> list[str]:
+        """Compact one-line-per-version history for the system prompt."""
+        from app.versioning.events import EventKind
+
+        lines: list[str] = []
+        for e in self._vm.list_events(session.id):
+            if e.kind == EventKind.REVERT:
+                desc = f"revert to v{e.target_version}"
+            elif e.kind == EventKind.UPLOAD:
+                desc = f"upload {e.summary_params.get('filename', '')}".strip()
+            else:
+                args = ", ".join(f"{k}={v}" for k, v in (e.args or {}).items())
+                desc = f"{e.tool}({args[:100]})"
+            marker = "  <- CURRENT" if e.version == session.current_version else ""
+            lines.append(f"v{e.version}: {desc} -> {e.row_count_after}x{e.col_count_after}{marker}")
+        return lines
 
     def _build_history(self, session: Session) -> list[gt.Content]:
         history = self._messages.list(session.id, limit=self._history_turns * 2)

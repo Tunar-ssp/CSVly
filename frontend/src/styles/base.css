@@ -16,6 +16,12 @@ body {
   font-size: var(--fs-md);
   color: var(--text-primary);
   background: var(--surface-0);
+  background-image: radial-gradient(
+    ellipse 900px 500px at 15% -10%,
+    var(--accent-soft),
+    transparent 60%
+  );
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 

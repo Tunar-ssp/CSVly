@@ -12,17 +12,41 @@ import polars as pl
 
 from app.agent.tools.analysis import ALL_ANALYSIS
 from app.agent.tools.base import AnalysisTool, MutationTool, ToolArgError
+from app.agent.tools.forecasting import ForecastTrend
 from app.agent.tools.mutations import ALL_MUTATIONS
 from app.agent.tools.mutations_extra import EXTRA_MUTATIONS
+from app.agent.tools.statistics import ALL_STATISTICS, STATISTICS_MUTATIONS
 
 RUN_CODE_TOOL_NAME = "run_analysis_code"
+REVERT_TOOL_NAME = "revert_to_version"
+
+_REVERT_DECLARATION = {
+    "name": REVERT_TOOL_NAME,
+    "description": (
+        "Restore the dataset to an earlier version. v0 is always the original upload; "
+        "no history is lost (a new version is created whose data equals the target's). "
+        "Use when the user wants the original/full data back or an earlier state."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "target_version": {
+                "type": "integer",
+                "description": "Version number to restore (see VERSION HISTORY; 0 = original upload)",
+            }
+        },
+        "required": ["target_version"],
+    },
+}
 
 _RUN_CODE_DECLARATION = {
     "name": RUN_CODE_TOOL_NAME,
     "description": (
-        "Execute Python (Polars) code against the dataset for open-ended analysis that the "
+        "Execute Python code against the dataset for open-ended analysis that the "
         "other tools cannot express. The code receives the current data as `df` "
-        "(a polars.DataFrame). Assign your findings to a dict named `result`. "
+        "(a polars.DataFrame); numpy, scikit-learn and statsmodels are importable for "
+        "custom modeling (regression, clustering, feature importance, decomposition). "
+        "Assign your findings to a dict named `result`. "
         "To show a chart, assign a dict named `chart` with keys: type ('bar'|'line'|'area'|"
         "'scatter'|'pie'), title, x (list of labels), series (list of {name, data}). "
         "The code CANNOT modify the stored dataset — use the mutation tools for that."
@@ -41,9 +65,11 @@ _RUN_CODE_DECLARATION = {
 class ToolRegistry:
     def __init__(self, include_run_code: bool = True):
         self.mutations: dict[str, MutationTool] = {
-            t.name: t for t in [*ALL_MUTATIONS, *EXTRA_MUTATIONS]
+            t.name: t for t in [*ALL_MUTATIONS, *EXTRA_MUTATIONS, *STATISTICS_MUTATIONS]
         }
-        self.analysis: dict[str, AnalysisTool] = {t.name: t for t in ALL_ANALYSIS}
+        self.analysis: dict[str, AnalysisTool] = {
+            t.name: t for t in [*ALL_ANALYSIS, ForecastTrend(), *ALL_STATISTICS]
+        }
         self.include_run_code = include_run_code
 
     # ---------- schemas for Gemini ----------
@@ -56,6 +82,7 @@ class ToolRegistry:
             )
         if self.include_run_code:
             decls.append(_RUN_CODE_DECLARATION)
+        decls.append(_REVERT_DECLARATION)
         return decls
 
     # ---------- lookups ----------
@@ -68,6 +95,9 @@ class ToolRegistry:
 
     def is_run_code(self, name: str) -> bool:
         return self.include_run_code and name == RUN_CODE_TOOL_NAME
+
+    def is_revert(self, name: str) -> bool:
+        return name == REVERT_TOOL_NAME
 
     def get_mutation(self, name: str) -> MutationTool:
         tool = self.mutations.get(name)

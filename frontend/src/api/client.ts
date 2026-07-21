@@ -1,10 +1,12 @@
 import type {
   ApiError,
   Language,
+  RowsPreview,
   SessionDetail,
   SessionInfo,
   UploadResponse,
   VersionCreatedPayload,
+  VersionInfo,
 } from "./types";
 
 const BASE = "/api";
@@ -58,6 +60,8 @@ export const api = {
 
   getSession: (id: string) => request<SessionDetail>(`/sessions/${id}`),
 
+  listSessions: () => request<SessionInfo[]>("/sessions"),
+
   upload: (sessionId: string, file: File) => {
     const form = new FormData();
     form.append("file", file);
@@ -72,6 +76,9 @@ export const api = {
 
   sendMessage: (sessionId: string, text: string) =>
     request<{ turn_id: string }>(`/sessions/${sessionId}/messages`, json({ text })),
+
+  stopTurn: (sessionId: string) =>
+    request<{ ok: boolean }>(`/sessions/${sessionId}/stop`, { method: "POST" }),
 
   suggestions: (sessionId: string) =>
     request<{ suggestions: string[] }>(`/sessions/${sessionId}/suggestions`),
@@ -93,6 +100,11 @@ export const api = {
 
   undo: (sessionId: string) =>
     request<VersionCreatedPayload>(`/sessions/${sessionId}/undo`, { method: "POST" }),
+
+  versions: (sessionId: string) => request<VersionInfo[]>(`/sessions/${sessionId}/versions`),
+
+  rows: (sessionId: string, limit = 50) =>
+    request<RowsPreview>(`/sessions/${sessionId}/rows?limit=${limit}`),
 
   exportCsvUrl: (sessionId: string, version?: number) =>
     `${BASE}/sessions/${sessionId}/export/csv${version != null ? `?version=${version}` : ""}`,

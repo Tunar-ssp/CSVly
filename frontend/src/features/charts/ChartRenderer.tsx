@@ -1,4 +1,5 @@
 import * as echarts from "echarts";
+import { Download } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -47,7 +48,7 @@ export function ChartRenderer({ spec }: { spec: ChartSpec }) {
     <div className="chart-block">
       <div ref={container} className="chart-canvas" />
       <button className="link-btn" onClick={download}>
-        ↓ {t("chat.download_chart")}
+        <Download size={13} /> {t("chat.download_chart")}
       </button>
     </div>
   );

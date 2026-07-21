@@ -32,6 +32,7 @@ export function buildOption(spec: ChartSpec): EChartsOption {
         }
       : undefined,
     tooltip: {
+      confine: true,
       trigger: spec.type === "scatter" || spec.type === "pie" ? "item" : "axis",
       backgroundColor: surface,
       borderColor: border,

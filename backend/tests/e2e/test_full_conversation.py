@@ -30,6 +30,19 @@ class FakeGemini:
             return LLMTurn(text="(script exhausted)")
         return self.turns.pop(0)
 
+    async def generate_with_tools_stream(self, system, contents, declarations):
+        turn = await self.generate_with_tools(system, contents, declarations)
+        if turn.text:
+            yield turn.text
+        yield turn
+
+
+class NoopProfiles:
+    """Stub ProfileSaver — unused unless a test exercises dataset generation."""
+
+    def save_meta(self, session_id, meta) -> None:
+        pass
+
 
 @pytest.fixture
 def harness(stores, vm, seeded):
@@ -48,7 +61,8 @@ def harness(stores, vm, seeded):
             messages,
             confirmations,
             bus,
-            sandbox=None,
+            None,
+            NoopProfiles(),
         )
         return orch
 
@@ -165,3 +179,53 @@ async def test_new_message_cancels_pending_confirmation(harness):
 
     with pytest.raises(ActionNotFoundError):
         await orch.confirm_action(session, confirmation.payload["action_id"])
+
+
+async def test_generate_sample_dataset_creates_real_v0(stores, vm, session):
+    """No-data turn: the LLM calls generate_sample_dataset instead of the
+    normal tool set, and it must produce a real, loadable v0 dataset."""
+    _, messages_db, _ = stores
+    registry = ToolRegistry(include_run_code=False)
+    bus = EventBus()
+    orch = AgentOrchestrator(
+        FakeGemini(
+            [
+                LLMTurn(
+                    tool_calls=[
+                        ToolCall(
+                            "generate_sample_dataset",
+                            {
+                                "columns": [
+                                    {"name": "id", "kind": "id"},
+                                    {"name": "name", "kind": "name"},
+                                    {
+                                        "name": "segment",
+                                        "kind": "category",
+                                        "categories": ["A", "B"],
+                                    },
+                                ],
+                                "row_count": 25,
+                                "filename": "sample.csv",
+                            },
+                        )
+                    ]
+                ),
+                LLMTurn(text="Hazırladım."),
+            ]
+        ),  # type: ignore[arg-type]
+        registry,
+        vm,
+        messages_db,
+        ConfirmationStore(),
+        bus,
+        None,
+        NoopProfiles(),
+    )
+    assert session.has_data is False
+    events = await collect_events(bus, session.id, orch.run_turn(session, None, "mənə data hazırla"))
+    assert any(e.type == "version_created" for e in events)
+    assert session.has_data is True
+    assert session.current_version == 0
+    df = vm.load_version(session)
+    assert df.height == 25
+    assert df.columns == ["id", "name", "segment"]

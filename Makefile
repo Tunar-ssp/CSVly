@@ -19,4 +19,4 @@ lint:
 check: lint test
 
 sandbox-image:
-	docker build -t datasohbet-executor:latest backend/app/sandbox/executor_image
+	docker build -t datasohbet-executor:v2 backend/app/sandbox/executor_image

@@ -74,10 +74,12 @@ def test_chat_without_keys_returns_llm_error(client):
     assert r.status_code == 502
 
 
-def test_chat_without_data_400(client):
+def test_chat_without_data_accepted_but_needs_llm(client):
+    """Chatting before uploading is allowed (general conversation mode); this
+    test env has no Gemini keys configured, so it still 502s on that, not 400."""
     sid = client.post("/api/sessions", json={}).json()["id"]
     r = client.post(f"/api/sessions/{sid}/messages", json={"text": "salam"})
-    assert r.status_code == 400
+    assert r.status_code == 502
 
 
 def test_exports(client):

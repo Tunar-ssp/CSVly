@@ -25,9 +25,11 @@ class Settings(BaseSettings):
 
     # --- LLM ---
     gemini_keys: str = Field(default="", description="Comma-separated Gemini API keys")
-    # gemini-2.0-flash was removed from the free tier (quota 0) — keep 2.5+ here
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_model_fallback: str = "gemini-2.5-flash-lite"
+    # Use the rolling "-latest" aliases, not dated snapshots: gemini-2.0-flash
+    # (quota 0) and gemini-2.5-flash/-flash-lite (404, pulled for new projects)
+    # have both gone dead under us. The aliases stay pointed at a live model.
+    gemini_model: str = "gemini-flash-latest"
+    gemini_model_fallback: str = "gemini-flash-lite-latest"
     llm_max_output_tokens: int = 4096
     llm_request_timeout_s: float = 60.0
     # Free-tier defaults per key (conservative)
@@ -48,13 +50,14 @@ class Settings(BaseSettings):
 
     # --- Sandbox ---
     sandbox_enabled: bool = True
-    sandbox_image: str = "datasohbet-executor:latest"
+    # bump the tag when executor_image/ changes — the pool builds missing tags on startup
+    sandbox_image: str = "datasohbet-executor:v2"
     sandbox_mem_limit: str = "1g"
     sandbox_cpus: float = 1.0
     sandbox_pids_limit: int = 64
-    sandbox_exec_timeout_s: float = 15.0
+    sandbox_exec_timeout_s: float = 30.0
     sandbox_max_execs_per_container: int = 200
-    sandbox_pool_size: int = 1
+    sandbox_pool_size: int = 2
 
     # --- Versioning ---
     snapshot_keep_last: int = 5

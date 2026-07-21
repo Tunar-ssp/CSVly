@@ -44,6 +44,40 @@ async def test_undo_returns_to_parent(seeded):
     assert vm.load_version(session).height == 3
 
 
+async def test_revert_to_current_version_is_noop(seeded):
+    vm, session, _ = seeded
+    await vm.apply_mutation(session, "drop_null_rows", {}, "event.drop_null_rows", {})  # v1
+    n_events_before = len(vm.list_events(session.id))
+    event, df = await vm.revert(session, 1)  # already at v1
+    assert event.version == 1
+    assert session.current_version == 1
+    assert len(vm.list_events(session.id)) == n_events_before  # nothing new appended
+    assert df.height == 3
+
+
+async def test_repeated_identical_revert_is_noop(seeded):
+    vm, session, _ = seeded
+    await vm.apply_mutation(session, "drop_null_rows", {}, "event.drop_null_rows", {})  # v1
+    first_event, _ = await vm.revert(session, 0)  # v2: revert to v0
+    assert first_event.version == 2
+    second_event, df = await vm.revert(session, 0)  # repeat the same click
+    assert second_event.version == 2  # reused, not a new v3
+    assert session.current_version == 2
+    assert len(vm.list_events(session.id)) == 3  # upload, mutation, single revert
+    assert df.height == 5
+
+
+async def test_different_revert_after_duplicate_still_works(seeded):
+    vm, session, _ = seeded
+    await vm.apply_mutation(session, "drop_null_rows", {}, "event.drop_null_rows", {})  # v1
+    await vm.revert(session, 0)  # v2
+    await vm.revert(session, 0)  # no-op, still v2
+    event, df = await vm.revert(session, 1)  # a genuinely different target
+    assert event.version == 3
+    assert df.height == 3
+    assert len(vm.list_events(session.id)) == 4
+
+
 async def test_revert_to_missing_version_404(seeded):
     vm, session, _ = seeded
     with pytest.raises(VersionNotFoundError):

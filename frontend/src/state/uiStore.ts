@@ -8,8 +8,10 @@ type Theme = "light" | "dark";
 interface UiState {
   language: Language;
   theme: Theme;
+  sidebarCollapsed: boolean;
   setLang: (lang: Language) => void;
   toggleTheme: () => void;
+  toggleSidebar: () => void;
 }
 
 const storedTheme = (localStorage.getItem("datasohbet.theme") as Theme | null) ?? "light";
@@ -18,6 +20,7 @@ document.documentElement.dataset.theme = storedTheme;
 export const useUiStore = create<UiState>((set) => ({
   language: (localStorage.getItem("datasohbet.lang") as Language | null) ?? "az",
   theme: storedTheme,
+  sidebarCollapsed: localStorage.getItem("datasohbet.sidebarCollapsed") === "1",
   setLang: (lang) => {
     setLanguage(lang);
     set({ language: lang });
@@ -28,5 +31,11 @@ export const useUiStore = create<UiState>((set) => ({
       localStorage.setItem("datasohbet.theme", theme);
       document.documentElement.dataset.theme = theme;
       return { theme };
+    }),
+  toggleSidebar: () =>
+    set((state) => {
+      const next = !state.sidebarCollapsed;
+      localStorage.setItem("datasohbet.sidebarCollapsed", next ? "1" : "0");
+      return { sidebarCollapsed: next };
     }),
 }));

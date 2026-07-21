@@ -92,6 +92,15 @@ export interface SessionDetail extends SessionInfo {
   messages: ApiMessage[];
 }
 
+export interface RowsPreview {
+  columns: string[];
+  dtypes: string[];
+  rows: (string | null)[][];
+  total_rows: number;
+  offset: number;
+  version: number;
+}
+
 export interface UploadResponse {
   status: "profiled" | "needs_sheet_choice";
   profile: DataProfile | null;

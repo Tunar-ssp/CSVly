@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { ConfirmationPayload } from "../../api/types";
@@ -31,7 +32,9 @@ export function ConfirmCard({ payload, state }: Props) {
 
   return (
     <div className="confirm-card fade-in">
-      <p className="confirm-card__text">⚠ {t(titleKey, params)}</p>
+      <p className="confirm-card__text">
+        <TriangleAlert size={15} /> {t(titleKey, params)}
+      </p>
       {state === "pending" && (
         <div className="confirm-card__buttons">
           <button className="btn btn--primary" onClick={() => void confirm(payload.action_id)}>

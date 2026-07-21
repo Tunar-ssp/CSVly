@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-RUN pip install --no-cache-dir polars pyarrow
+RUN pip install --no-cache-dir polars pyarrow numpy scikit-learn statsmodels
 
 COPY server.py /srv/server.py
 

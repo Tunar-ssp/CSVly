@@ -22,12 +22,10 @@ router = APIRouter()
 async def send_message(session_id: str, body: SendMessageRequest) -> SendMessageResponse:
     services = get_services()
     session = services.sessions.get(session_id)
-    if not session.has_data:
-        raise NoDataUploadedError()
     if services.orchestrator is None:
         raise LLMError(message_key="error.llm_not_configured")
 
-    profile = services.profiles.get(session)
+    profile = services.profiles.get(session) if session.has_data else None
     turn_id = new_id()
 
     async def run() -> None:
@@ -38,6 +36,15 @@ async def send_message(session_id: str, body: SendMessageRequest) -> SendMessage
 
     asyncio.get_running_loop().create_task(run())
     return SendMessageResponse(turn_id=turn_id)
+
+
+@router.post("/sessions/{session_id}/stop", response_model=OkResponse)
+async def stop_turn(session_id: str) -> OkResponse:
+    services = get_services()
+    services.sessions.get(session_id)
+    if services.orchestrator is None or not services.orchestrator.stop_turn(session_id):
+        raise ActionNotFoundError()
+    return OkResponse()
 
 
 @router.get("/sessions/{session_id}/stream")
