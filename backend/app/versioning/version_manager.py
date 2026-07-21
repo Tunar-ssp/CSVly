@@ -171,13 +171,29 @@ class VersionManager:
             return event, df
 
     async def undo(self, session: Session) -> tuple[DataEvent, pl.DataFrame]:
-        """Revert to the version the user saw before the last data change."""
+        """Step back through the data lineage.
+
+        Resolves the current version through any revert chain first, so
+        repeated undo keeps walking BACKWARD through the mutation history
+        (v4 -> v3 -> v2 -> ...) instead of bouncing between the last two
+        states (undoing a revert would otherwise redo the mutation)."""
         events = self._events.list(session.id)
+        by_version = {e.version: e for e in events}
         current = session.current_version
-        current_event = next((e for e in events if e.version == current), None)
+        current_event = by_version.get(current)
         if current_event is None or current == 0:
             raise VersionNotFoundError(params={"version": current})
-        return await self.revert(session, current_event.parent_version)
+        base = current_event
+        seen: set[int] = set()
+        while base.kind == EventKind.REVERT and base.version not in seen:
+            seen.add(base.version)
+            target = by_version.get(base.target_version)
+            if target is None:  # revert to v0: nothing earlier than the upload
+                raise VersionNotFoundError(params={"version": base.target_version})
+            base = target
+        if base.version == 0:
+            raise VersionNotFoundError(params={"version": 0})
+        return await self.revert(session, base.parent_version)
 
     def _commit(
         self,

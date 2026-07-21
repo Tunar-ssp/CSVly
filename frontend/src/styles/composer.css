@@ -104,6 +104,31 @@
   color: var(--text-muted);
 }
 
+.mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: center;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  transition: color 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.mode-toggle:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.mode-toggle--deep {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .composer__attach:hover:not(:disabled) {
   background: var(--surface-hover);
   color: var(--text-primary);

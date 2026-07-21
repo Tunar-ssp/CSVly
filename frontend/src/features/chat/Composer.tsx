@@ -1,9 +1,10 @@
-import { FileSpreadsheet, Loader2, Paperclip, Send, Square } from "lucide-react";
+import { BrainCircuit, FileSpreadsheet, Loader2, Paperclip, Send, Square, Zap } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useChatStore } from "../../state/chatStore";
 import { useSessionStore } from "../../state/sessionStore";
+import { useUiStore } from "../../state/uiStore";
 
 const ACCEPT = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.parquet";
 
@@ -16,6 +17,8 @@ export function Composer() {
   const uploadFile = useSessionStore((s) => s.uploadFile);
   const uploading = useSessionStore((s) => s.uploading);
   const session = useSessionStore((s) => s.session);
+  const chatMode = useUiStore((s) => s.chatMode);
+  const toggleChatMode = useUiStore((s) => s.toggleChatMode);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -75,6 +78,16 @@ export function Composer() {
         aria-label={t("chat.attach")}
       >
         {uploading ? <Loader2 size={16} className="spin" /> : <Paperclip size={16} />}
+      </button>
+      <button
+        className={`mode-toggle${chatMode === "deep" ? " mode-toggle--deep" : ""}`}
+        onClick={toggleChatMode}
+        disabled={busy}
+        title={chatMode === "deep" ? t("chat.mode_deep_hint") : t("chat.mode_fast_hint")}
+        aria-label={t("chat.mode_toggle")}
+      >
+        {chatMode === "deep" ? <BrainCircuit size={13} /> : <Zap size={13} />}
+        {chatMode === "deep" ? t("chat.mode_deep") : t("chat.mode_fast")}
       </button>
       <textarea
         ref={textareaRef}

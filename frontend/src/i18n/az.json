@@ -62,7 +62,12 @@
     "attach": "Data faylı əlavə et (mövcud datanı əvəz edir)",
     "trace_summary": "{{count}} addım tamamlandı",
     "suggestions_retry": "Təkliflər yüklənmədi — yenidən cəhd et",
-    "enter_hint": "Enter — göndər · Shift+Enter — yeni sətir"
+    "enter_hint": "Enter — göndər · Shift+Enter — yeni sətir",
+    "mode_fast": "Sürətli",
+    "mode_deep": "Dərin",
+    "mode_toggle": "Düşünmə rejimini dəyiş",
+    "mode_fast_hint": "Sürətli rejim: ani cavablar. Dərin rejim üçün klikla (daha yavaş, mürəkkəb analiz üçün uzun düşünür).",
+    "mode_deep_hint": "Dərin rejim: model mürəkkəb işlər üçün uzun düşünür. Sürətli rejim üçün klikla."
   },
   "confirm": {
     "title_rows": "{{rows_removed}} sətir silinəcək (cəmin {{pct}}%-i). Yeni versiya v{{new_version}} yaranacaq. Təsdiqləyirsən?",
@@ -125,7 +130,9 @@
     "preview_note": "{{total}} sətirdən ilk {{n}}-i göstərilir",
     "versions": "Versiyalar",
     "restore_hint": "v{{target}} versiyasını bərpa et",
-    "distinct": "{{n}} unikal"
+    "distinct": "{{n}} unikal",
+    "restore": "bərpa et",
+    "current": "cari"
   },
   "common": {
     "toggle_sidebar": "Yan paneli aç/bağla",

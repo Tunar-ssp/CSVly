@@ -77,8 +77,8 @@ export const api = {
   chooseSheet: (sessionId: string, sheetName: string) =>
     request<UploadResponse>(`/sessions/${sessionId}/upload/sheet`, json({ sheet_name: sheetName })),
 
-  sendMessage: (sessionId: string, text: string) =>
-    request<{ turn_id: string }>(`/sessions/${sessionId}/messages`, json({ text })),
+  sendMessage: (sessionId: string, text: string, mode: "fast" | "deep" = "fast") =>
+    request<{ turn_id: string }>(`/sessions/${sessionId}/messages`, json({ text, mode })),
 
   stopTurn: (sessionId: string) =>
     request<{ ok: boolean }>(`/sessions/${sessionId}/stop`, { method: "POST" }),

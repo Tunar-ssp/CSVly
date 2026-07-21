@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     llm_request_timeout_s: float = 60.0
     # race a 2nd key when the 1st streams nothing for this long (0/neg disables)
     llm_hedge_delay_s: float = 5.0
+    # "deep" chat mode: stronger model + dynamic thinking for complex asks
+    gemini_model_deep: str = "gemini-flash-latest"
+    gemini_deep_thinking_budget: int = -1  # -1 = model decides how long to think
+    llm_deep_timeout_s: float = 120.0
     # Gemini 2.5 models have dynamic "thinking" ON by default, adding 10s+ of
     # latency per turn (and pushing past the stream timeout). 0 disables it for
     # flash/flash-lite. Note: 2.5-pro cannot disable thinking (min 128).

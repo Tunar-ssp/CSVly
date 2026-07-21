@@ -61,8 +61,10 @@ class AgentOrchestrator:
         max_iterations: int = 6,
         history_turns: int = 12,
         code_repair_attempts: int = 2,
+        llm_deep: GeminiClient | None = None,
     ):
         self._llm = llm
+        self._llm_deep = llm_deep
         self._registry = registry
         self._vm = version_manager
         self._messages = messages
@@ -85,7 +87,13 @@ class AgentOrchestrator:
 
     # ------------------------------------------------------------------ turn
 
-    async def run_turn(self, session: Session, profile: DataProfile | None, user_text: str) -> None:
+    async def run_turn(
+        self,
+        session: Session,
+        profile: DataProfile | None,
+        user_text: str,
+        mode: str = "fast",
+    ) -> None:
         turn_id = new_id()
         emit = lambda type_, payload=None: self._bus.publish(  # noqa: E731
             session.id, AgentEvent(type=type_, turn_id=turn_id, payload=payload or {})
@@ -103,7 +111,7 @@ class AgentOrchestrator:
         if task is not None:
             self._running[session.id] = task
         try:
-            await self._agent_loop(session, profile, user_text, turn_id, emit)
+            await self._agent_loop(session, profile, user_text, turn_id, emit, mode)
         except asyncio.CancelledError:
             log.info("turn stopped by user: session=%s", session.id)
         except AppError as e:
@@ -116,7 +124,8 @@ class AgentOrchestrator:
             emit("done")
             self._running.pop(session.id, None)
 
-    async def _agent_loop(self, session, profile, user_text, turn_id, emit) -> None:
+    async def _agent_loop(self, session, profile, user_text, turn_id, emit, mode="fast") -> None:
+        llm = self._llm_deep if (mode == "deep" and self._llm_deep is not None) else self._llm
         if profile is None:
             system = build_no_data_system_prompt(session.language.value)
             declarations: list[dict[str, Any]] = [GENERATE_DATASET_DECLARATION]
@@ -137,7 +146,7 @@ class AgentOrchestrator:
 
         for _iteration in range(self._max_iterations):
             turn: LLMTurn | None = None
-            async for item in self._llm.generate_with_tools_stream(system, contents, declarations):
+            async for item in llm.generate_with_tools_stream(system, contents, declarations):
                 if isinstance(item, LLMTurn):
                     turn = item
                 else:

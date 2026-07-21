@@ -62,7 +62,12 @@
     "attach": "Attach a data file (replaces the current dataset)",
     "trace_summary": "{{count}} steps completed",
     "suggestions_retry": "Could not load suggestions — retry",
-    "enter_hint": "Enter to send · Shift+Enter for a new line"
+    "enter_hint": "Enter to send · Shift+Enter for a new line",
+    "mode_fast": "Fast",
+    "mode_deep": "Deep",
+    "mode_toggle": "Toggle thinking mode",
+    "mode_fast_hint": "Fast mode: instant answers. Click for deep mode (slower, thinks longer — for complex analysis).",
+    "mode_deep_hint": "Deep mode: the model thinks longer for complex work. Click for fast mode."
   },
   "confirm": {
     "title_rows": "{{rows_removed}} rows will be deleted ({{pct}}% of total). Version v{{new_version}} will be created. Confirm?",
@@ -125,7 +130,9 @@
     "preview_note": "showing first {{n}} of {{total}} rows",
     "versions": "Versions",
     "restore_hint": "Restore version v{{target}}",
-    "distinct": "{{n}} distinct"
+    "distinct": "{{n}} distinct",
+    "restore": "restore",
+    "current": "current"
   },
   "common": {
     "toggle_sidebar": "Toggle sidebar",

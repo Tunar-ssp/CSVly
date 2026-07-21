@@ -6,6 +6,7 @@ import { api, RequestError } from "../api/client";
 import { ChatStream } from "../api/sse";
 import type { DataProfile, Language, SessionInfo, VersionInfo } from "../api/types";
 import { useChatStore } from "./chatStore";
+import { useUiStore } from "./uiStore";
 
 interface SessionState {
   session: SessionInfo | null;
@@ -140,7 +141,7 @@ export const useSessionStore = create<SessionState>((set, get) => {
       if (!session || !trimmed || chat().busy) return;
       chat().addUser(trimmed);
       try {
-        await api.sendMessage(session.id, trimmed);
+        await api.sendMessage(session.id, trimmed, useUiStore.getState().chatMode);
       } catch (e) {
         if (e instanceof RequestError) chat().addError(e.key, e.params);
         else chat().addError("error.network", {});

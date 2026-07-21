@@ -39,9 +39,24 @@ async def test_undo_returns_to_parent(seeded):
     await vm.apply_mutation(session, "drop_null_rows", {}, "event.drop_null_rows", {})
     await vm.undo(session)
     assert vm.load_version(session).height == 5
-    # redo = undo the undo
-    await vm.undo(session)
-    assert vm.load_version(session).height == 3
+    # at the original state there is nothing earlier to undo to — no bounce
+    with pytest.raises(VersionNotFoundError):
+        await vm.undo(session)
+
+
+async def test_undo_walks_backward_through_history(seeded):
+    """Repeated undo steps back v2 -> v1 -> v0 instead of bouncing between
+    the last two states (undoing a revert must not redo the mutation)."""
+    vm, session, _ = seeded
+    await vm.apply_mutation(session, "drop_null_rows", {}, "event.drop_null_rows", {})  # v1: 3 rows
+    await vm.apply_mutation(
+        session, "select_columns", {"columns": ["mehsul"]}, "event.select_columns", {}
+    )  # v2: 1 col
+    await vm.undo(session)  # back to v1 state
+    df = vm.load_version(session)
+    assert df.height == 3 and df.width > 1
+    await vm.undo(session)  # keeps walking back to v0 state
+    assert vm.load_version(session).height == 5
 
 
 async def test_revert_to_current_version_is_noop(seeded):

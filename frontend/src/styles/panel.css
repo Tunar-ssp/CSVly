@@ -116,6 +116,8 @@
 .panel-body {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -126,15 +128,20 @@
 
 /* ---------- preview table ---------- */
 
+/* the preview owns BOTH scrollbars: it fills the panel body so the horizontal
+   scrollbar is always visible at the bottom of the visible area */
 .preview-wrap {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
 .preview-scroll {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
-  max-height: 100%;
   border: var(--hairline) solid var(--border);
   border-radius: var(--radius);
 }
@@ -328,6 +335,43 @@
 
 .timeline__restore {
   flex: none;
+  font-size: var(--fs-xs);
+  color: var(--accent);
+  border: var(--hairline) solid var(--border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.timeline__item:hover .timeline__restore,
+.timeline__restore:focus-visible {
+  opacity: 1;
+}
+
+.timeline__restore:hover {
+  background: var(--accent-soft);
+}
+
+.timeline__item--revert .timeline__summary {
+  color: var(--text-muted);
+  font-style: italic;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timeline__revert-icon {
+  flex: none;
+}
+
+.timeline__current-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 0 7px;
 }
 
 /* ---------- actions footer ---------- */

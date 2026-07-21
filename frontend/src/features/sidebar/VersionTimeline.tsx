@@ -40,9 +40,13 @@ export function VersionTimeline() {
     <div className="timeline">
         {[...versions].reverse().map((v) => {
           const isCurrent = v.version === current;
+          const isRevert = v.kind === "revert";
           const summary = t(`events.${v.summary_key}`, paramsToStrings(v.summary_params));
           return (
-            <div key={v.version} className={`timeline__item${isCurrent ? " is-current" : ""}`}>
+            <div
+              key={v.version}
+              className={`timeline__item${isCurrent ? " is-current" : ""}${isRevert ? " timeline__item--revert" : ""}`}
+            >
               <span className="timeline__dot" />
               <div className="timeline__body">
                 <span className="timeline__head">
@@ -50,18 +54,22 @@ export function VersionTimeline() {
                   <span className="timeline__rows">
                     {formatNumber(v.row_count, lang)}×{v.col_count}
                   </span>
+                  {isCurrent && (
+                    <span className="timeline__current-badge">{t("sidebar.current")}</span>
+                  )}
                 </span>
                 <span className="timeline__summary" title={summary}>
+                  {isRevert && <Undo2 size={10} className="timeline__revert-icon" />}
                   {summary}
                 </span>
               </div>
               {!isCurrent && (
                 <button
-                  className="link-btn timeline__restore"
+                  className="timeline__restore"
                   title={t("sidebar.restore_hint", { target: v.version })}
                   onClick={() => void revertTo(v.version)}
                 >
-                  <Undo2 size={13} />
+                  {t("sidebar.restore")}
                 </button>
               )}
             </div>

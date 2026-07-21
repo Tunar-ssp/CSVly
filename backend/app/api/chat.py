@@ -30,7 +30,7 @@ async def send_message(session_id: str, body: SendMessageRequest) -> SendMessage
 
     async def run() -> None:
         try:
-            await services.orchestrator.run_turn(session, profile, body.text)
+            await services.orchestrator.run_turn(session, profile, body.text, mode=body.mode)
         except Exception:
             log.exception("agent turn crashed")
 

@@ -81,6 +81,7 @@ class AppServices:
     confirmations: ConfirmationStore
     key_pool: KeyPool | None = None
     llm: GeminiClient | None = None
+    llm_deep: GeminiClient | None = None
     sandbox: ExecutorPool | None = None
     orchestrator: AgentOrchestrator | None = None
     suggestion_cache: dict[tuple[str, int], list[str]] = field(default_factory=dict)
@@ -130,6 +131,14 @@ def build_services(settings: Settings) -> AppServices:
             thinking_budget=settings.gemini_thinking_budget,
             hedge_delay_s=settings.llm_hedge_delay_s if settings.llm_hedge_delay_s > 0 else None,
         )
+        services.llm_deep = GeminiClient(
+            services.key_pool,
+            settings.gemini_model_deep,
+            settings.llm_max_output_tokens,
+            settings.llm_deep_timeout_s,
+            thinking_budget=settings.gemini_deep_thinking_budget,
+            hedge_delay_s=None,  # deep mode is allowed to be slow; don't burn keys
+        )
     else:
         log.warning("no GEMINI_KEYS configured — chat is disabled, upload/profiling still works")
 
@@ -158,6 +167,7 @@ def build_services(settings: Settings) -> AppServices:
             max_iterations=settings.agent_max_iterations,
             history_turns=settings.agent_history_turns,
             code_repair_attempts=settings.agent_code_repair_attempts,
+            llm_deep=services.llm_deep,
         )
     return services
 
