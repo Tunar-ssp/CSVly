@@ -7,11 +7,13 @@ import { useTranslation } from "react-i18next";
 import { formatTime, paramsToStrings } from "../../lib/format";
 import { renderMarkdown } from "../../lib/markdown";
 
-// the model sometimes echoes the chart spec as a ```json fence even though the
-// chart renders separately — drop such blocks (complete or still streaming)
+// the model sometimes echoes the chart spec into its reply (fenced or bare
+// JSON) even though the chart renders separately — drop such blocks, including
+// ones still incomplete mid-stream
 function stripChartJson(text: string): string {
   return text
     .replace(/```(?:json)?\s*\{[^`]*"series"[^`]*(?:```|$)/g, "")
+    .replace(/\{\s*"type"\s*:\s*"[a-z]+"[\s\S]*?(?:\}\s*\]\s*\}|$)/g, "")
     .trimEnd();
 }
 import { useChatStore, type ChatItem } from "../../state/chatStore";
