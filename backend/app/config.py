@@ -28,10 +28,14 @@ class Settings(BaseSettings):
     # Use the rolling "-latest" aliases, not dated snapshots: gemini-2.0-flash
     # (quota 0) and gemini-2.5-flash/-flash-lite (404, pulled for new projects)
     # have both gone dead under us. The aliases stay pointed at a live model.
-    gemini_model: str = "gemini-flash-latest"
-    gemini_model_fallback: str = "gemini-flash-lite-latest"
+    # flash-lite is the default: measured 0.5s/call vs flash's erratic 2-40s
+    # on the free tier, and its tool calling handles every registry tool.
+    gemini_model: str = "gemini-flash-lite-latest"
+    gemini_model_fallback: str = "gemini-flash-latest"
     llm_max_output_tokens: int = 4096
     llm_request_timeout_s: float = 60.0
+    # race a 2nd key when the 1st streams nothing for this long (0/neg disables)
+    llm_hedge_delay_s: float = 5.0
     # Gemini 2.5 models have dynamic "thinking" ON by default, adding 10s+ of
     # latency per turn (and pushing past the stream timeout). 0 disables it for
     # flash/flash-lite. Note: 2.5-pro cannot disable thinking (min 128).

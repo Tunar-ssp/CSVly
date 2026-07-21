@@ -128,6 +128,7 @@ def build_services(settings: Settings) -> AppServices:
             settings.llm_max_output_tokens,
             settings.llm_request_timeout_s,
             thinking_budget=settings.gemini_thinking_budget,
+            hedge_delay_s=settings.llm_hedge_delay_s if settings.llm_hedge_delay_s > 0 else None,
         )
     else:
         log.warning("no GEMINI_KEYS configured — chat is disabled, upload/profiling still works")
