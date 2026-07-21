@@ -48,6 +48,7 @@ export interface SessionInfo {
   filename: string | null;
   current_version: number;
   has_data: boolean;
+  title: string | null;
 }
 
 export interface VersionInfo {

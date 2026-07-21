@@ -58,7 +58,8 @@
     "empty_hint_nodata": "Ümumi sual ver, ya da yuxarıdan CSV/Excel faylı yüklə ki, tam analiz imkanları açılsın.",
     "download_chart": "qrafiki endir",
     "send": "Göndər",
-    "stop": "Dayandır"
+    "stop": "Dayandır",
+    "attach": "Data faylı əlavə et (mövcud datanı əvəz edir)"
   },
   "confirm": {
     "title_rows": "{{rows_removed}} sətir silinəcək (cəmin {{pct}}%-i). Yeni versiya v{{new_version}} yaranacaq. Təsdiqləyirsən?",
@@ -131,6 +132,8 @@
     "theme_dark": "Qaranlıq",
     "session_history": "Sessiya tarixçəsi",
     "no_sessions": "Hələ keçmiş sessiya yoxdur",
-    "untitled": "Adsız"
+    "untitled": "Adsız",
+    "delete_session": "Söhbəti sil",
+    "toggle_data_panel": "Data panelini aç/bağla"
   }
 }

@@ -127,6 +127,7 @@ def build_services(settings: Settings) -> AppServices:
             settings.gemini_model,
             settings.llm_max_output_tokens,
             settings.llm_request_timeout_s,
+            thinking_budget=settings.gemini_thinking_budget,
         )
     else:
         log.warning("no GEMINI_KEYS configured — chat is disabled, upload/profiling still works")

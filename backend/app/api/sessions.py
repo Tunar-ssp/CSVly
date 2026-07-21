@@ -20,7 +20,7 @@ from app.sessions.models import Session
 router = APIRouter()
 
 
-def _to_response(session: Session) -> SessionResponse:
+def _to_response(session: Session, title: str | None = None) -> SessionResponse:
     return SessionResponse(
         id=session.id,
         language=session.language,
@@ -28,6 +28,7 @@ def _to_response(session: Session) -> SessionResponse:
         filename=session.filename,
         current_version=session.current_version,
         has_data=session.has_data,
+        title=(title or "")[:120] or None,
     )
 
 
@@ -40,7 +41,9 @@ def create_session(body: CreateSessionRequest) -> SessionResponse:
 
 @router.get("/sessions", response_model=list[SessionResponse])
 def list_sessions() -> list[SessionResponse]:
-    return [_to_response(s) for s in get_services().sessions.list()]
+    services = get_services()
+    titles = services.messages.first_user_texts()
+    return [_to_response(s, titles.get(s.id)) for s in services.sessions.list()]
 
 
 @router.get("/sessions/{session_id}", response_model=SessionDetailResponse)

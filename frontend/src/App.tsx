@@ -1,10 +1,10 @@
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ChatView } from "./features/chat/ChatView";
 import { Composer } from "./features/chat/Composer";
-import { Header } from "./features/layout/Header";
+import { NavRail } from "./features/layout/NavRail";
 import { SidePanel } from "./features/sidebar/SidePanel";
 import { SuggestionChips } from "./features/suggestions/SuggestionChips";
 import { DropZone } from "./features/upload/DropZone";
@@ -17,8 +17,10 @@ export default function App() {
   const language = useUiStore((s) => s.language);
   const session = useSessionStore((s) => s.session);
   const init = useSessionStore((s) => s.init);
-  const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
-  const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const railCollapsed = useUiStore((s) => s.railCollapsed);
+  const toggleRail = useUiStore((s) => s.toggleRail);
+  const panelCollapsed = useUiStore((s) => s.sidebarCollapsed);
+  const togglePanel = useUiStore((s) => s.toggleSidebar);
 
   useEffect(() => {
     void init(language);
@@ -28,42 +30,51 @@ export default function App() {
   const hasData = session?.has_data ?? false;
 
   return (
-    <div className="shell">
-      <Header />
+    <div className="app">
+      {!railCollapsed && <NavRail />}
 
-      {hasData ? (
-        <div className={`workspace${sidebarCollapsed ? " workspace--collapsed" : ""}`}>
-          {!sidebarCollapsed && <SidePanel />}
-          <button
-            className="sidebar-toggle"
-            onClick={toggleSidebar}
-            title={t("common.toggle_sidebar")}
-            aria-label={t("common.toggle_sidebar")}
-          >
-            {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
-          </button>
+      <div className="app-main">
+        <div className="app-topbar">
+          {railCollapsed && (
+            <button
+              className="icon-btn"
+              onClick={toggleRail}
+              title={t("common.toggle_sidebar")}
+              aria-label={t("common.toggle_sidebar")}
+            >
+              <PanelLeftOpen size={16} />
+            </button>
+          )}
+          <span className="app-topbar__title">
+            {hasData ? (session?.filename ?? "") : t("app.subtitle")}
+          </span>
+          {hasData && (
+            <button
+              className="icon-btn app-topbar__panel"
+              onClick={togglePanel}
+              title={t("common.toggle_data_panel")}
+              aria-label={t("common.toggle_data_panel")}
+            >
+              {panelCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+            </button>
+          )}
+        </div>
+
+        <div className="app-body">
           <div className="chat-column">
             <main className="main">
-              <SuggestionChips />
+              {!hasData && <DropZone />}
+              <SheetPicker />
+              {hasData && <SuggestionChips />}
               <ChatView />
             </main>
             <footer className="footer">
               <Composer />
             </footer>
           </div>
+          {hasData && !panelCollapsed && <SidePanel />}
         </div>
-      ) : (
-        <>
-          <main className="main">
-            <DropZone />
-            <SheetPicker />
-            <ChatView />
-          </main>
-          <footer className="footer">
-            <Composer />
-          </footer>
-        </>
-      )}
+      </div>
     </div>
   );
 }

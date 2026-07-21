@@ -62,6 +62,9 @@ export const api = {
 
   listSessions: () => request<SessionInfo[]>("/sessions"),
 
+  deleteSession: (id: string) =>
+    request<{ ok: boolean }>(`/sessions/${id}`, { method: "DELETE" }),
+
   upload: (sessionId: string, file: File) => {
     const form = new FormData();
     form.append("file", file);

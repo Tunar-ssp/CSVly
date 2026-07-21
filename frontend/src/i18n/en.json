@@ -58,7 +58,8 @@
     "empty_hint_nodata": "Ask a general question, or drop a CSV/Excel file above to unlock full analysis.",
     "download_chart": "download chart",
     "send": "Send",
-    "stop": "Stop generating"
+    "stop": "Stop generating",
+    "attach": "Attach a data file (replaces the current dataset)"
   },
   "confirm": {
     "title_rows": "{{rows_removed}} rows will be deleted ({{pct}}% of total). Version v{{new_version}} will be created. Confirm?",
@@ -131,6 +132,8 @@
     "theme_dark": "Dark",
     "session_history": "Session history",
     "no_sessions": "No past sessions yet",
-    "untitled": "Untitled"
+    "untitled": "Untitled",
+    "delete_session": "Delete chat",
+    "toggle_data_panel": "Toggle data panel"
   }
 }

@@ -101,9 +101,11 @@ export const useSessionStore = create<SessionState>((set, get) => {
           set({ sheets: result.sheets, uploading: false });
           return;
         }
-        chat().reset();
         set({ profile: result.profile, uploading: false });
-        await get().refresh();
+        // reload from the server so chat history survives a dataset replace
+        const detail = await api.getSession(session.id);
+        set({ session: detail, profile: detail.profile, versions: detail.versions });
+        chat().loadHistory(detail.messages);
         void loadSuggestions(session.id);
       } catch (e) {
         set({ uploading: false });
@@ -118,9 +120,10 @@ export const useSessionStore = create<SessionState>((set, get) => {
       set({ uploading: true });
       try {
         const result = await api.chooseSheet(session.id, name);
-        chat().reset();
         set({ profile: result.profile, sheets: null, uploading: false });
-        await get().refresh();
+        const detail = await api.getSession(session.id);
+        set({ session: detail, profile: detail.profile, versions: detail.versions });
+        chat().loadHistory(detail.messages);
         void loadSuggestions(session.id);
       } catch (e) {
         set({ uploading: false, sheets: null });

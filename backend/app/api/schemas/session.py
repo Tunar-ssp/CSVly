@@ -20,6 +20,8 @@ class SessionResponse(BaseModel):
     filename: str | None
     current_version: int
     has_data: bool
+    # first user question, for history listings; falls back to filename client-side
+    title: str | None = None
 
 
 class VersionInfo(BaseModel):

@@ -1,9 +1,11 @@
-import { Send, Square } from "lucide-react";
+import { Loader2, Paperclip, Send, Square } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useChatStore } from "../../state/chatStore";
 import { useSessionStore } from "../../state/sessionStore";
+
+const ACCEPT = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.parquet";
 
 export function Composer() {
   const { t } = useTranslation();
@@ -11,7 +13,10 @@ export function Composer() {
   const busy = useChatStore((s) => s.busy);
   const send = useSessionStore((s) => s.send);
   const stopTurn = useSessionStore((s) => s.stopTurn);
+  const uploadFile = useSessionStore((s) => s.uploadFile);
+  const uploading = useSessionStore((s) => s.uploading);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const autoGrow = () => {
     const el = textareaRef.current;
@@ -37,6 +42,26 @@ export function Composer() {
 
   return (
     <div className="composer">
+      <input
+        ref={fileRef}
+        type="file"
+        accept={ACCEPT}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void uploadFile(file);
+          e.target.value = "";
+        }}
+      />
+      <button
+        className="composer__attach"
+        onClick={() => fileRef.current?.click()}
+        disabled={uploading || busy}
+        title={t("chat.attach")}
+        aria-label={t("chat.attach")}
+      >
+        {uploading ? <Loader2 size={16} className="spin" /> : <Paperclip size={16} />}
+      </button>
       <textarea
         ref={textareaRef}
         className="composer__input"

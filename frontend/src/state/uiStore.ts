@@ -9,9 +9,11 @@ interface UiState {
   language: Language;
   theme: Theme;
   sidebarCollapsed: boolean;
+  railCollapsed: boolean;
   setLang: (lang: Language) => void;
   toggleTheme: () => void;
   toggleSidebar: () => void;
+  toggleRail: () => void;
 }
 
 const storedTheme = (localStorage.getItem("datasohbet.theme") as Theme | null) ?? "light";
@@ -21,6 +23,7 @@ export const useUiStore = create<UiState>((set) => ({
   language: (localStorage.getItem("datasohbet.lang") as Language | null) ?? "az",
   theme: storedTheme,
   sidebarCollapsed: localStorage.getItem("datasohbet.sidebarCollapsed") === "1",
+  railCollapsed: localStorage.getItem("datasohbet.railCollapsed") === "1",
   setLang: (lang) => {
     setLanguage(lang);
     set({ language: lang });
@@ -37,5 +40,11 @@ export const useUiStore = create<UiState>((set) => ({
       const next = !state.sidebarCollapsed;
       localStorage.setItem("datasohbet.sidebarCollapsed", next ? "1" : "0");
       return { sidebarCollapsed: next };
+    }),
+  toggleRail: () =>
+    set((state) => {
+      const next = !state.railCollapsed;
+      localStorage.setItem("datasohbet.railCollapsed", next ? "1" : "0");
+      return { railCollapsed: next };
     }),
 }));

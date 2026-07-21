@@ -69,16 +69,28 @@ def _parse_retry_delay(message: str) -> float | None:
 
 
 class GeminiClient:
-    def __init__(self, pool: KeyPool, model: str, max_output_tokens: int = 4096, timeout_s: float = 60.0):
+    def __init__(
+        self,
+        pool: KeyPool,
+        model: str,
+        max_output_tokens: int = 4096,
+        timeout_s: float = 60.0,
+        thinking_budget: int | None = 0,
+    ):
         self._pool = pool
         self._model = model
         self._max_tokens = max_output_tokens
         self._timeout = timeout_s
+        self._thinking_budget = thinking_budget
 
     def _client(self, api_key: str) -> genai.Client:
         return genai.Client(api_key=api_key)
 
     def _config(self, **overrides: Any) -> gt.GenerateContentConfig:
+        if self._thinking_budget is not None:
+            overrides.setdefault(
+                "thinking_config", gt.ThinkingConfig(thinking_budget=self._thinking_budget)
+            )
         return gt.GenerateContentConfig(
             max_output_tokens=self._max_tokens,
             temperature=0.2,

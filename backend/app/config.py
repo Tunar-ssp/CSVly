@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     gemini_model_fallback: str = "gemini-flash-lite-latest"
     llm_max_output_tokens: int = 4096
     llm_request_timeout_s: float = 60.0
+    # Gemini 2.5 models have dynamic "thinking" ON by default, adding 10s+ of
+    # latency per turn (and pushing past the stream timeout). 0 disables it for
+    # flash/flash-lite. Note: 2.5-pro cannot disable thinking (min 128).
+    gemini_thinking_budget: int = 0
     # Free-tier defaults per key (conservative)
     key_rpm_limit: int = 10
     key_rpd_limit: int = 200

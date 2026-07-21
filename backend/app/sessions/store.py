@@ -94,6 +94,20 @@ class MessageStore:
             )
         return msg
 
+    def first_user_texts(self) -> dict[str, str]:
+        """First non-empty user message per session, for history titles."""
+        q = (
+            "SELECT session_id, content FROM messages"
+            " WHERE role = 'user' AND content != ''"
+            " ORDER BY created_at, rowid"
+        )
+        with self._db.tx() as cur:
+            rows = cur.execute(q).fetchall()
+        titles: dict[str, str] = {}
+        for r in rows:
+            titles.setdefault(r["session_id"], r["content"])
+        return titles
+
     def list(self, session_id: str, limit: int | None = None) -> list[ChatMessage]:
         q = "SELECT * FROM messages WHERE session_id = ? ORDER BY created_at, rowid"
         with self._db.tx() as cur:
