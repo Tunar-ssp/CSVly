@@ -13,7 +13,6 @@ export function DataPreview() {
   const { t } = useTranslation();
   const session = useSessionStore((s) => s.session);
   const [data, setData] = useState<RowsPreview | null>(null);
-  const [open, setOpen] = useState(true);
 
   const sessionId = session?.id;
   const version = session?.current_version;
@@ -34,17 +33,12 @@ export function DataPreview() {
     };
   }, [sessionId, version]);
 
-  if (!session?.has_data) return null;
+  if (!session?.has_data || !data) return null;
 
   return (
-    <section className="side-section">
-      <button className="side-section__title" onClick={() => setOpen((v) => !v)}>
-        {t("sidebar.preview")}
-        <span className="side-section__chevron">{open ? "−" : "+"}</span>
-      </button>
-      {open && data && (
-        <div className="preview-scroll fade-in">
-          <table className="preview-table">
+    <div className="preview-wrap fade-in">
+      <div className="preview-scroll">
+        <table className="preview-table">
             <thead>
               <tr>
                 {data.columns.map((c, i) => (
@@ -65,12 +59,11 @@ export function DataPreview() {
                 </tr>
               ))}
             </tbody>
-          </table>
-          <p className="preview-note">
-            {t("sidebar.preview_note", { n: data.rows.length, total: data.total_rows })}
-          </p>
-        </div>
-      )}
-    </section>
+        </table>
+      </div>
+      <p className="preview-note">
+        {t("sidebar.preview_note", { n: data.rows.length, total: data.total_rows })}
+      </p>
+    </div>
   );
 }

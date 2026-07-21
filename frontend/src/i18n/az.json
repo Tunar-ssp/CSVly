@@ -59,7 +59,10 @@
     "download_chart": "qrafiki endir",
     "send": "Göndər",
     "stop": "Dayandır",
-    "attach": "Data faylı əlavə et (mövcud datanı əvəz edir)"
+    "attach": "Data faylı əlavə et (mövcud datanı əvəz edir)",
+    "trace_summary": "{{count}} addım tamamlandı",
+    "suggestions_retry": "Təkliflər yüklənmədi — yenidən cəhd et",
+    "enter_hint": "Enter — göndər · Shift+Enter — yeni sətir"
   },
   "confirm": {
     "title_rows": "{{rows_removed}} sətir silinəcək (cəmin {{pct}}%-i). Yeni versiya v{{new_version}} yaranacaq. Təsdiqləyirsən?",
@@ -121,7 +124,8 @@
     "preview": "Data önizləməsi",
     "preview_note": "{{total}} sətirdən ilk {{n}}-i göstərilir",
     "versions": "Versiyalar",
-    "restore_hint": "v{{target}} versiyasını bərpa et"
+    "restore_hint": "v{{target}} versiyasını bərpa et",
+    "distinct": "{{n}} unikal"
   },
   "common": {
     "toggle_sidebar": "Yan paneli aç/bağla",
@@ -134,6 +138,39 @@
     "no_sessions": "Hələ keçmiş sessiya yoxdur",
     "untitled": "Adsız",
     "delete_session": "Söhbəti sil",
-    "toggle_data_panel": "Data panelini aç/bağla"
+    "toggle_data_panel": "Data panelini aç/bağla",
+    "search_sessions": "Söhbətlərdə axtar…"
+  },
+  "tools": {
+    "value_counts": "Dəyərlər sayılır",
+    "group_aggregate": "Qruplar aqreqasiya olunur",
+    "multi_group_aggregate": "Qruplar aqreqasiya olunur",
+    "describe_column": "Sütun analiz edilir",
+    "correlation": "Korrelyasiya hesablanır",
+    "show_rows": "Sətirlər oxunur",
+    "pivot_table": "Pivot cədvəl qurulur",
+    "rolling_stats": "Sürüşən statistika hesablanır",
+    "statistical_test": "Statistik test aparılır",
+    "linear_regression": "Reqressiya qurulur",
+    "forecast_trend": "Trend proqnozlaşdırılır",
+    "flag_outliers": "Kənar dəyərlər axtarılır",
+    "run_analysis_code": "Python kodu işləyir",
+    "revert_to_version": "Versiya geri qaytarılır",
+    "generate_dataset": "Dataset yaradılır",
+    "drop_null_rows": "Boş sətirlər silinir",
+    "fill_nulls": "Boş dəyərlər doldurulur",
+    "drop_columns": "Sütunlar silinir",
+    "rename_column": "Sütun adı dəyişdirilir",
+    "filter_rows": "Sətirlər filtrlənir",
+    "drop_duplicates": "Təkrarlar silinir",
+    "cast_column": "Tip çevrilir",
+    "parse_dates": "Tarixlər çevrilir",
+    "select_columns": "Sütunlar seçilir",
+    "sort_rows": "Sıralanır",
+    "replace_values": "Dəyərlər əvəzlənir",
+    "normalize_text": "Mətn təmizlənir",
+    "remove_outliers": "Kənar dəyərlər silinir",
+    "dedupe_similar_rows": "Oxşar sətirlər silinir",
+    "generate_sample_dataset": "Dataset yaradılır"
   }
 }

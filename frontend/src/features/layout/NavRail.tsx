@@ -1,11 +1,12 @@
 /** Left navigation rail: brand, new chat, session history, footer controls. */
 
-import { MessageSquarePlus, Moon, PanelLeftClose, Sun, Trash2 } from "lucide-react";
+import { MessageSquarePlus, Moon, PanelLeftClose, Search, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api } from "../../api/client";
 import type { SessionInfo } from "../../api/types";
+import { formatRelative } from "../../lib/format";
 import { useChatStore } from "../../state/chatStore";
 import { useSessionStore } from "../../state/sessionStore";
 import { useUiStore } from "../../state/uiStore";
@@ -32,6 +33,7 @@ export function NavRail() {
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const toggleRail = useUiStore((s) => s.toggleRail);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -61,7 +63,12 @@ export function NavRail() {
     setSessions((list) => list.filter((s) => s.id !== id));
   };
 
-  const locale = i18n.language === "az" ? "az-Latn-AZ" : "en-US";
+  const q = query.trim().toLowerCase();
+  const visible = q
+    ? sessions.filter((s) =>
+        `${s.title ?? ""} ${s.filename ?? ""}`.toLowerCase().includes(q),
+      )
+    : sessions;
 
   return (
     <nav className="rail">
@@ -88,9 +95,20 @@ export function NavRail() {
       </button>
 
       <div className="rail__label">{t("common.session_history")}</div>
+      {sessions.length > 3 && (
+        <div className="rail__search">
+          <Search size={13} />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("common.search_sessions")}
+            aria-label={t("common.search_sessions")}
+          />
+        </div>
+      )}
       <div className="rail__sessions">
-        {sessions.length === 0 && <div className="rail__empty">{t("common.no_sessions")}</div>}
-        {sessions.map((s) => (
+        {visible.length === 0 && <div className="rail__empty">{t("common.no_sessions")}</div>}
+        {visible.map((s) => (
           <div key={s.id} className={`rail-item${s.id === currentId ? " is-current" : ""}`}>
             <button className="rail-item__main" onClick={() => s.id !== currentId && switchTo(s.id)}>
               <span className="rail-item__title">
@@ -98,7 +116,7 @@ export function NavRail() {
               </span>
               <span className="rail-item__meta">
                 {s.filename ? `${s.filename} · ` : ""}
-                {new Date(s.created_at).toLocaleDateString(locale)}
+                {formatRelative(s.created_at, i18n.language)}
               </span>
             </button>
             <button

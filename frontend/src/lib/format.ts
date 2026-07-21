@@ -35,6 +35,19 @@ export function formatTime(ms: number, lang: string): string {
   });
 }
 
+/** "indi/now", "5 dəq/5 min", "3 saat/3 h", "2 gün/2 d"; plain date past a week. */
+export function formatRelative(iso: string, lang: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const az = lang === "az";
+  const diffS = Math.max(0, (Date.now() - date.getTime()) / 1000);
+  if (diffS < 60) return az ? "indi" : "now";
+  if (diffS < 3600) return `${Math.round(diffS / 60)} ${az ? "dəq" : "min"}`;
+  if (diffS < 86400) return `${Math.round(diffS / 3600)} ${az ? "saat" : "h"}`;
+  if (diffS < 7 * 86400) return `${Math.round(diffS / 86400)} ${az ? "gün" : "d"}`;
+  return date.toLocaleDateString(az ? "az-Latn-AZ" : "en-US");
+}
+
 /** Interpolate backend {key, params} pairs through i18next-style params. */
 export function paramsToStrings(params: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};

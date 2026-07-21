@@ -59,7 +59,10 @@
     "download_chart": "download chart",
     "send": "Send",
     "stop": "Stop generating",
-    "attach": "Attach a data file (replaces the current dataset)"
+    "attach": "Attach a data file (replaces the current dataset)",
+    "trace_summary": "{{count}} steps completed",
+    "suggestions_retry": "Could not load suggestions — retry",
+    "enter_hint": "Enter to send · Shift+Enter for a new line"
   },
   "confirm": {
     "title_rows": "{{rows_removed}} rows will be deleted ({{pct}}% of total). Version v{{new_version}} will be created. Confirm?",
@@ -121,7 +124,8 @@
     "preview": "Data preview",
     "preview_note": "showing first {{n}} of {{total}} rows",
     "versions": "Versions",
-    "restore_hint": "Restore version v{{target}}"
+    "restore_hint": "Restore version v{{target}}",
+    "distinct": "{{n}} distinct"
   },
   "common": {
     "toggle_sidebar": "Toggle sidebar",
@@ -134,6 +138,39 @@
     "no_sessions": "No past sessions yet",
     "untitled": "Untitled",
     "delete_session": "Delete chat",
-    "toggle_data_panel": "Toggle data panel"
+    "toggle_data_panel": "Toggle data panel",
+    "search_sessions": "Search chats…"
+  },
+  "tools": {
+    "value_counts": "Counting values",
+    "group_aggregate": "Aggregating groups",
+    "multi_group_aggregate": "Aggregating groups",
+    "describe_column": "Profiling column",
+    "correlation": "Computing correlation",
+    "show_rows": "Reading rows",
+    "pivot_table": "Building pivot table",
+    "rolling_stats": "Computing rolling stats",
+    "statistical_test": "Running statistical test",
+    "linear_regression": "Fitting regression",
+    "forecast_trend": "Forecasting trend",
+    "flag_outliers": "Detecting outliers",
+    "run_analysis_code": "Running Python code",
+    "revert_to_version": "Reverting version",
+    "generate_dataset": "Generating dataset",
+    "drop_null_rows": "Dropping null rows",
+    "fill_nulls": "Filling missing values",
+    "drop_columns": "Dropping columns",
+    "rename_column": "Renaming column",
+    "filter_rows": "Filtering rows",
+    "drop_duplicates": "Removing duplicates",
+    "cast_column": "Converting type",
+    "parse_dates": "Parsing dates",
+    "select_columns": "Selecting columns",
+    "sort_rows": "Sorting rows",
+    "replace_values": "Replacing values",
+    "normalize_text": "Normalizing text",
+    "remove_outliers": "Removing outliers",
+    "dedupe_similar_rows": "Deduplicating rows",
+    "generate_sample_dataset": "Generating dataset"
   }
 }

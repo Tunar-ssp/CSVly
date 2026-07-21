@@ -1,0 +1,255 @@
+/* Composer, dataset chip, upload dropzone, sheet picker, shared buttons. */
+
+.footer {
+  padding-bottom: 2px;
+}
+
+.composer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dataset-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: var(--hairline) solid var(--border);
+  border-radius: 999px;
+  padding: 3px 9px;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.dataset-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.dataset-chip__name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dataset-chip__version {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--surface-1);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 9px 12px;
+}
+
+.composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring), var(--shadow-card);
+}
+
+.composer__input {
+  flex: 1;
+  border: none;
+  background: none;
+  resize: none;
+  outline: none;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  max-height: 160px;
+  color: var(--text-primary);
+}
+
+.composer__input::placeholder {
+  color: var(--text-muted);
+}
+
+.composer__send,
+.composer__attach {
+  padding: 6px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.composer__send {
+  color: var(--accent);
+}
+
+.composer__send:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.composer__send--stop {
+  color: var(--danger-ink);
+}
+
+.composer__send--stop:hover {
+  background: var(--danger-bg);
+}
+
+.composer__attach {
+  color: var(--text-muted);
+}
+
+.composer__attach:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.composer-hint {
+  align-self: flex-end;
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+/* ---------- dropzone (no-data state) ---------- */
+
+.dropzone {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-card);
+  padding: 46px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.dropzone--over,
+.dropzone:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone__title {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+}
+
+.dropzone__hint {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ---------- sheet picker ---------- */
+
+.sheet-picker {
+  background: var(--surface-1);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+}
+
+.sheet-picker__hint {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+/* ---------- shared buttons / links ---------- */
+
+.btn {
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 5px 14px;
+  font-size: var(--fs-sm);
+  background: var(--surface-1);
+  transition: background 150ms ease;
+}
+
+.btn:hover {
+  background: var(--surface-hover);
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 500;
+}
+
+.btn--primary:hover {
+  background: var(--accent-hover);
+}
+
+.link-btn {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.link-btn svg {
+  flex: none;
+}
+
+.link-btn:hover {
+  color: var(--text-primary);
+}
+
+.link-btn--accent {
+  color: var(--accent);
+}
+
+.link-btn--accent:hover {
+  color: var(--accent-hover);
+}
+
+/* ---------- misc ---------- */
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-hover);
+  border-radius: var(--radius-lg);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--surface-2) 70%, transparent) 50%,
+    transparent 70%
+  );
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}

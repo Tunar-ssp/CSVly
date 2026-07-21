@@ -37,9 +37,7 @@ export function VersionTimeline() {
   if (!session?.has_data || versions.length === 0) return null;
 
   return (
-    <section className="side-section">
-      <p className="side-section__title side-section__title--static">{t("sidebar.versions")}</p>
-      <div className="timeline">
+    <div className="timeline">
         {[...versions].reverse().map((v) => {
           const isCurrent = v.version === current;
           const summary = t(`events.${v.summary_key}`, paramsToStrings(v.summary_params));
@@ -69,7 +67,6 @@ export function VersionTimeline() {
             </div>
           );
         })}
-      </div>
-    </section>
+    </div>
   );
 }

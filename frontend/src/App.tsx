@@ -1,5 +1,5 @@
-import { PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useEffect } from "react";
+import { FileUp, PanelLeftOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ChatView } from "./features/chat/ChatView";
@@ -21,6 +21,9 @@ export default function App() {
   const toggleRail = useUiStore((s) => s.toggleRail);
   const panelCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const togglePanel = useUiStore((s) => s.toggleSidebar);
+  const uploadFile = useSessionStore((s) => s.uploadFile);
+  const [dragOver, setDragOver] = useState(false);
+  const dragDepth = useRef(0);
 
   useEffect(() => {
     void init(language);
@@ -28,6 +31,25 @@ export default function App() {
   }, []);
 
   const hasData = session?.has_data ?? false;
+
+  const onDragEnter = (e: DragEvent) => {
+    if (!hasData || !e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault();
+    dragDepth.current += 1;
+    setDragOver(true);
+  };
+  const onDragLeave = () => {
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDragOver(false);
+  };
+  const onDrop = (e: DragEvent) => {
+    if (!hasData) return;
+    e.preventDefault();
+    dragDepth.current = 0;
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) void uploadFile(file);
+  };
 
   return (
     <div className="app">
@@ -60,7 +82,19 @@ export default function App() {
           )}
         </div>
 
-        <div className="app-body">
+        <div
+          className="app-body"
+          onDragEnter={onDragEnter}
+          onDragOver={(e) => hasData && e.preventDefault()}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+        >
+          {dragOver && (
+            <div className="drop-overlay" aria-hidden="true">
+              <FileUp size={28} />
+              <span>{t("upload.drop_title")}</span>
+            </div>
+          )}
           <div className="chat-column">
             <main className="main">
               {!hasData && <DropZone />}

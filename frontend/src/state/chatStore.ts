@@ -9,6 +9,11 @@ import type {
   VersionCreatedPayload,
 } from "../api/types";
 
+export interface TraceStep {
+  tool: string;
+  status: "running" | "done";
+}
+
 export type ChatItem =
   | { kind: "user"; id: string; text: string }
   | {
@@ -20,6 +25,7 @@ export type ChatItem =
       chart: ChartSpec | null;
       streaming: boolean;
       toolStatus: string | null;
+      trace: TraceStep[];
       createdAt: number;
     }
   | { kind: "confirmation"; id: string; payload: ConfirmationPayload; state: "pending" | "applying" | "resolved" }
@@ -36,6 +42,7 @@ interface ChatState {
   items: ChatItem[];
   busy: boolean;
   suggestions: string[];
+  suggestionsState: "idle" | "loading" | "ready" | "error";
 
   loadHistory: (messages: ApiMessage[]) => void;
   addUser: (text: string) => void;
@@ -50,6 +57,7 @@ interface ChatState {
   addError: (key: string, params: Record<string, unknown>) => void;
   finishTurn: (turnId: string) => void;
   setSuggestions: (items: string[]) => void;
+  setSuggestionsState: (state: "idle" | "loading" | "ready" | "error") => void;
   reset: () => void;
 }
 
@@ -60,6 +68,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   items: [],
   busy: false,
   suggestions: [],
+  suggestionsState: "idle",
 
   loadHistory: (messages) =>
     set({
@@ -92,6 +101,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
               chart: message.chart,
               streaming: false,
               toolStatus: null,
+              trace: [],
               createdAt: Date.parse(message.created_at) || Date.now(),
             },
           ];
@@ -118,6 +128,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             chart: null,
             streaming: true,
             toolStatus: null,
+            trace: [],
             createdAt: Date.now(),
           },
         ],
@@ -139,9 +150,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setToolStatus: (turnId, tool) => {
     get().ensureAssistant(turnId);
     set((s) => ({
-      items: s.items.map((item) =>
-        item.kind === "assistant" && item.id === turnId ? { ...item, toolStatus: tool } : item,
-      ),
+      items: s.items.map((item) => {
+        if (item.kind !== "assistant" || item.id !== turnId) return item;
+        const trace = item.trace.map((step): TraceStep => ({ ...step, status: "done" }));
+        if (tool) trace.push({ tool, status: "running" });
+        return { ...item, toolStatus: tool, trace };
+      }),
     }));
   },
 
@@ -218,7 +232,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       items: s.items
         .map((item) =>
           item.kind === "assistant" && item.id === turnId
-            ? { ...item, streaming: false, toolStatus: null }
+            ? {
+                ...item,
+                streaming: false,
+                toolStatus: null,
+                trace: item.trace.map((step): TraceStep => ({ ...step, status: "done" })),
+              }
             : item,
         )
         // drop empty assistant shells (e.g. turn ended in a confirmation card)
@@ -228,6 +247,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         ),
     })),
 
-  setSuggestions: (items) => set({ suggestions: items }),
-  reset: () => set({ items: [], busy: false, suggestions: [] }),
+  setSuggestions: (items) => set({ suggestions: items, suggestionsState: "ready" }),
+  setSuggestionsState: (state) => set({ suggestionsState: state }),
+  reset: () => set({ items: [], busy: false, suggestions: [], suggestionsState: "idle" }),
 }));

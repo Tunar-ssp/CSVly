@@ -12,6 +12,7 @@
   "dependencies": {
     "dompurify": "^3.4.12",
     "echarts": "^5.5.0",
+    "highlight.js": "^11.11.1",
     "i18next": "^23.11.0",
     "lucide-react": "^1.25.0",
     "marked": "^18.0.6",

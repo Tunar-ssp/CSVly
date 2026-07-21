@@ -25,6 +25,7 @@ interface SessionState {
   revertTo: (version: number) => Promise<void>;
   undo: () => Promise<void>;
   refresh: () => Promise<void>;
+  reloadSuggestions: () => Promise<void>;
 }
 
 const SESSION_KEY = "datasohbet.session";
@@ -54,11 +55,13 @@ export const useSessionStore = create<SessionState>((set, get) => {
   }
 
   async function loadSuggestions(sessionId: string): Promise<void> {
+    chat().setSuggestionsState("loading");
     try {
       const { suggestions } = await api.suggestions(sessionId);
       chat().setSuggestions(suggestions);
     } catch {
       chat().setSuggestions([]);
+      chat().setSuggestionsState("error");
     }
   }
 
@@ -208,6 +211,11 @@ export const useSessionStore = create<SessionState>((set, get) => {
       } catch {
         /* transient */
       }
+    },
+
+    reloadSuggestions: async () => {
+      const session = get().session;
+      if (session) await loadSuggestions(session.id);
     },
   };
 });

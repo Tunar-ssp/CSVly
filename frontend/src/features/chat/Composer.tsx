@@ -1,4 +1,4 @@
-import { Loader2, Paperclip, Send, Square } from "lucide-react";
+import { FileSpreadsheet, Loader2, Paperclip, Send, Square } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +15,7 @@ export function Composer() {
   const stopTurn = useSessionStore((s) => s.stopTurn);
   const uploadFile = useSessionStore((s) => s.uploadFile);
   const uploading = useSessionStore((s) => s.uploading);
+  const session = useSessionStore((s) => s.session);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -41,7 +42,20 @@ export function Composer() {
   };
 
   return (
-    <div className="composer">
+    <div className="composer-wrap">
+      {session?.has_data && session.filename && (
+        <button
+          className="dataset-chip"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading || busy}
+          title={t("chat.attach")}
+        >
+          <FileSpreadsheet size={12} />
+          <span className="dataset-chip__name">{session.filename}</span>
+          <span className="dataset-chip__version">v{session.current_version}</span>
+        </button>
+      )}
+      <div className="composer">
       <input
         ref={fileRef}
         type="file"
@@ -93,6 +107,8 @@ export function Composer() {
           <Send size={16} />
         </button>
       )}
+      </div>
+      <p className="composer-hint">{t("chat.enter_hint")}</p>
     </div>
   );
 }
